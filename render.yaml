@@ -1,0 +1,16 @@
+# Render Blueprint for Caraoke.
+# In the Render dashboard: New + > Blueprint > pick the Hacking336/Caraoke repo > Apply.
+# The free plan has no persistent disk, so the SQLite database lives in the instance and
+# reseeds the demo data after each deploy or restart. Add a disk mounted at /opt/render/project/src/data
+# on a paid instance plan to keep data between deploys.
+services:
+  - type: web
+    name: caraoke
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    autoDeploy: true
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /login
