@@ -5,15 +5,10 @@ import { DEFAULT_SETTINGS, getIntegrationConfig, getSettings, saveSettings, type
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const INT_FIELDS: Record<string, [number, number]> = {
-  max_room_capacity: [1, 50],
   default_hourly_rate: [1, 100000],
-  reservation_min_hours: [1, 12],
-  reservation_max_advance_days: [1, 90],
-  reservation_cancel_hours: [0, 48],
-  reservation_grace_minutes: [0, 120],
   queue_max_per_session: [1, 30],
 };
-const BOOL_FIELDS = ["reservation_requires_approval", "auto_advance_queue", "allow_customer_skip", "demo_mode"];
+const BOOL_FIELDS = ["auto_advance_queue", "allow_customer_skip", "demo_mode"];
 const SECRET_FIELDS = ["audio_provider_api_key", "lyrics_provider_api_key"];
 
 export async function GET() {

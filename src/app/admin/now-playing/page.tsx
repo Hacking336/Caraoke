@@ -110,7 +110,7 @@ export default function AdminNowPlayingPage() {
                   <div className="mt-4">
                     <p className="text-[0.68rem] font-bold uppercase tracking-[0.14em] text-[#9a93c4]">Up next · {s.queueCount}</p>
                     {s.queue.length === 0 ? (
-                      <p className="mt-1 text-xs text-[#8d86b8]">Queue is empty. The room goes idle after the current song.</p>
+                      <p className="mt-1 text-xs text-[#8d86b8]">Queue is empty. The user goes idle after the current song.</p>
                     ) : (
                       <ol className="mt-2 space-y-1.5">
                         {s.queue.slice(0, 4).map((q) => (

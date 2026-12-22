@@ -6,7 +6,7 @@ import { Artwork } from "@/components/Artwork";
 import { Icon } from "@/components/Icon";
 import { useToast } from "@/components/Toast";
 import { ConfirmDialog, EmptyState, ErrorBlock, Field, LoadingBlock, Modal, PageHeader, Spinner } from "@/components/ui";
-import { NoRoomNote, SongItem, useSing, type ListSong } from "@/components/SongItem";
+import { SongItem, useSing, type ListSong } from "@/components/SongItem";
 import { api, errorMessage, useDebounced, usePoll } from "@/lib/client";
 import { formatClock, formatDuration, relativeTime } from "@/lib/format-extra";
 
@@ -129,7 +129,7 @@ export default function PlaylistsPage() {
     <div className="space-y-5">
       <PageHeader
         title="My Playlist"
-        subtitle="Build playlists for your sessions, rename them, and play songs from any playlist into your room queue."
+        subtitle="Build playlists for your personal karaoke experience."
         actions={
           <>
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => refresh()}><Icon name="refresh" size={14} className={loading ? "animate-spin" : ""} /> Refresh</button>
@@ -137,7 +137,7 @@ export default function PlaylistsPage() {
           </>
         }
       />
-      <NoRoomNote />
+      
 
       {error && !data ? (
         <div className="panel p-5"><ErrorBlock message={error} onRetry={() => refresh()} /></div>

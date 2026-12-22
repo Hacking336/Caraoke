@@ -92,7 +92,7 @@ export default function AdminSettingsPage() {
     <div className="space-y-5">
       <PageHeader
         title="Settings"
-        subtitle="Business information, pricing, operating hours, reservation policies, application behavior and content provider configuration."
+        subtitle="Business information, pricing, operating hours, application behavior and content provider configuration."
         actions={
           <>
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => refresh()}><Icon name="refresh" size={14} className={loading ? "animate-spin" : ""} /> Reload</button>
@@ -113,11 +113,11 @@ export default function AdminSettingsPage() {
           </div>
         </Section>
 
-        <Section title="Operations & room pricing" subtitle="Hours, capacity and default rates used when creating rooms" icon="clock">
+        <Section title="Operations & pricing" subtitle="Hours and default rates" icon="clock">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Opening time"><input className="input" type="time" value={form.operating_open ?? "10:00"} onChange={set("operating_open")} /></Field>
             <Field label="Closing time"><input className="input" type="time" value={form.operating_close ?? "02:00"} onChange={set("operating_close")} /></Field>
-            <Field label="Max default room capacity" hint="Suggested capacity when creating a room"><input className="input" type="number" min={1} max={50} value={form.max_room_capacity ?? "14"} onChange={set("max_room_capacity")} /></Field>
+            
             <Field label="Default hourly rate (₱)"><input className="input" type="number" min={1} value={form.default_hourly_rate ?? "600"} onChange={set("default_hourly_rate")} /></Field>
             <div className="sm:col-span-2">
               <p className="label">Application mode</p>
@@ -132,24 +132,6 @@ export default function AdminSettingsPage() {
           </div>
         </Section>
 
-        <Section title="Reservation policies" subtitle="Rules enforced for admin and customer reservations" icon="calendar">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="Minimum booking length (hours)"><input className="input" type="number" min={1} max={12} value={form.reservation_min_hours ?? "1"} onChange={set("reservation_min_hours")} /></Field>
-            <Field label="Max advance booking (days)"><input className="input" type="number" min={1} max={90} value={form.reservation_max_advance_days ?? "14"} onChange={set("reservation_max_advance_days")} /></Field>
-            <Field label="Customer cancellation window (hours before start)"><input className="input" type="number" min={0} max={48} value={form.reservation_cancel_hours ?? "2"} onChange={set("reservation_cancel_hours")} /></Field>
-            <Field label="Check-in grace period (minutes)"><input className="input" type="number" min={0} max={120} value={form.reservation_grace_minutes ?? "15"} onChange={set("reservation_grace_minutes")} /></Field>
-            <div className="sm:col-span-2">
-              <p className="label">Approval</p>
-              <button type="button" onClick={() => toggle("reservation_requires_approval")} className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left transition ${form.reservation_requires_approval === "true" ? "border-violet-400/40 bg-violet-500/15" : "border-violet-400/10 bg-black/20"}`}>
-                <span>
-                  <span className="block text-sm font-semibold text-white">Reservations require admin approval</span>
-                  <span className="mt-0.5 block text-[11px] text-[#9a93c4]">When on, customer bookings start as Pending. When off, they are approved automatically.</span>
-                </span>
-                <Badge tone={form.reservation_requires_approval === "true" ? "purple" : "slate"}>{form.reservation_requires_approval === "true" ? "On" : "Off"}</Badge>
-              </button>
-            </div>
-          </div>
-        </Section>
 
         <Section title="Queue & player behavior" subtitle="Applied by the backend queue and customer player" icon="sliders">
           <div className="space-y-3">

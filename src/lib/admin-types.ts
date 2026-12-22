@@ -85,7 +85,6 @@ export type OverviewData = {
   serverNow: string;
   stats: OverviewStats;
   revenue: RevenueData;
-  // Rooms removed - replaced by user activity sections
   queue: UpcomingQueueItem[];
   popular: PopularSong[];
   activity: ActivityItem[];

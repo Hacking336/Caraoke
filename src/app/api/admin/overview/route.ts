@@ -113,11 +113,9 @@ export async function GET() {
       id: a.id,
       type: a.type,
       message: a.message,
-      room_id: null,
       user_id: a.user_id,
       is_demo: a.is_demo,
       created_at: a.created_at,
-      room_name: null,
     }));
 
     // ---------- Now playing - active users with current songs ----------
@@ -145,13 +143,9 @@ export async function GET() {
 
     const nowPlaying = nowPlayingRows.map((r) => ({
       sessionId: r.userId,
-      roomId: 0,
-      roomName: r.name,
       customerId: r.userId,
       customerName: r.name,
-      guestCount: 1,
       startedAt: r.startedAt,
-      plannedEndAt: null,
       current: {
         queueId: 0,
         songId: r.songId,

@@ -152,7 +152,7 @@ const CUSTOMERS = [
 
 const INVENTORY = [
   { name: "Wireless Microphone (Pro)", category: "Microphone", total_qty: 24, available_qty: 18, damaged_qty: 3, status: "active", notes: "3 units need capsule replacement" },
-  { name: "Wired Microphone", category: "Microphone", total_qty: 12, available_qty: 9, damaged_qty: 1, status: "active", notes: "Spares in stock room" },
+  { name: "Wired Microphone", category: "Microphone", total_qty: 12, available_qty: 9, damaged_qty: 1, status: "active", notes: "Spares in stock" },
   { name: "Audio Mixer 12-Channel", category: "Mixer", total_qty: 6, available_qty: 5, damaged_qty: 0, status: "active", notes: "" },
   { name: "Powered Speaker Pair", category: "Speaker", total_qty: 12, available_qty: 10, damaged_qty: 1, status: "active", notes: "" },
   { name: "Karaoke Touchscreen Kiosk", category: "Kiosk", total_qty: 12, available_qty: 11, damaged_qty: 0, status: "active", notes: "One unit under repair" },

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
-import { NoRoomNote, SongItem, useSing, type ListSong } from "@/components/SongItem";
+import { SongItem, useSing, type ListSong } from "@/components/SongItem";
 import { EmptyState, ErrorBlock, LoadingBlock, PageHeader } from "@/components/ui";
 import { usePoll } from "@/lib/client";
 
@@ -15,7 +15,7 @@ export default function FavoritesPage() {
     <div className="space-y-5">
       <PageHeader
         title="Favorites"
-        subtitle="Songs you saved for quick access. Press Sing to add a favorite to your room queue."
+        subtitle="Songs you saved for quick access. Press Sing to add a favorite to your personal queue."
         actions={
           <>
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => refresh()}><Icon name="refresh" size={14} className={loading ? "animate-spin" : ""} /> Refresh</button>
@@ -38,7 +38,7 @@ export default function FavoritesPage() {
         <section className="panel p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-[0.95rem] font-bold text-white">{songs.length} favorite song{songs.length === 1 ? "" : "s"}</h2>
-            <NoRoomNote />
+
           </div>
           <div className="mt-3 grid grid-cols-1 gap-2.5 lg:grid-cols-2">
             {songs.map((song) => (

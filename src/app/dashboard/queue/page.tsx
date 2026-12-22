@@ -44,7 +44,7 @@ export default function CustomerQueuePage() {
     <div className="space-y-5">
       <PageHeader
         title="Song Queue"
-        subtitle="Your room's live queue. You can remove songs you requested while they are still waiting. Staff changes appear here automatically."
+        subtitle="Manage your upcoming songs and enjoy your personal karaoke experience."
         actions={
           <>
             <LiveBadge />
@@ -58,12 +58,6 @@ export default function CustomerQueuePage() {
         <div className="panel p-5"><ErrorBlock message={player.error} onRetry={() => player.refresh()} /></div>
       ) : player.loading && !data ? (
         <div className="panel"><LoadingBlock label="Loading your queue…" /></div>
-      ) : data?.state !== "active" ? (
-        <div className="panel p-5">
-          <EmptyState icon="door" title="No active room session" text="The queue belongs to your karaoke room session. Start a session or check in with a reservation to unlock the queue.">
-            <Link href="/dashboard/room" className="btn btn-primary btn-sm"><Icon name="door" size={14} /> Room Info</Link>
-          </EmptyState>
-        </div>
       ) : (
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
           <section className="panel xl:col-span-3">
@@ -72,7 +66,7 @@ export default function CustomerQueuePage() {
                 <h2 className="text-[0.95rem] font-bold text-white">Currently playing</h2>
                 <p className="mt-0.5 text-xs text-[#9a93c4]">Songs play in queue order. The current song is never interrupted by new requests.</p>
               </div>
-              <Badge tone="purple">{queue.length} waiting · max {data.prefs?.queue_max_per_session ?? 8}</Badge>
+              <Badge tone="purple">{queue.length} waiting</Badge>
             </header>
             <div className="p-5 pt-4">
               {current ? (
@@ -132,16 +126,14 @@ export default function CustomerQueuePage() {
                             <span className="text-[10px] text-[#8d86b8]">Est. start {startsAt}{estTotalMinutes > 0 ? ` (~${estTotalMinutes} min)` : ""}</span>
                           </div>
                         </div>
-                        <button type="button" className="btn btn-outline btn-sm shrink-0" onClick={() => setConfirmRemove({ queueId: q.queueId, title: q.song.title })}>
-                          <Icon name="trash" size={13} /> Remove
-                        </button>
+                        <button type="button" className="btn btn-outline btn-sm shrink-0" onClick={() => setConfirmRemove({ queueId: q.queueId, title: q.song.title })}><Icon name="trash" size={13} /> Remove</button>
                       </li>
                     );
                   })}
                 </ol>
               )}
               <p className="mt-3 text-[11px] leading-relaxed text-[#8d86b8]">
-                Removing a waiting song never interrupts the current song. Staff can reorder or skip songs from the admin console, and your queue updates within a few seconds.
+                Removing a waiting song never interrupts the current song. Your queue updates within a few seconds.
               </p>
             </div>
           </section>

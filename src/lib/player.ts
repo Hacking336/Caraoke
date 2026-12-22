@@ -48,7 +48,7 @@ export function getCurrentSong(userId: number): CurrentSong | null {
   };
 }
 
-/** Build the player state for a user - completely user-based, no room context. */
+/** Build the player state for a user. */
 export function buildPlayerState(userId: number) {
   const ctx = getPlayingEntry(userId);
   const serverNow = new Date().toISOString();

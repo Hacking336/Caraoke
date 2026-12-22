@@ -9,25 +9,24 @@ import { api, errorMessage, usePoll } from "@/lib/client";
 import { formatDateOnly } from "@/lib/format-extra";
 
 type Me = { user: { id: number; name: string; email: string; role: string; created_at: string } | null };
-type RoomInfo = { profile: { phone: string | null; tier: string | null } | null; context: { room: { name: string } | null; state: string } };
 
 export default function CustomerSettingsPage() {
   const { toast } = useToast();
   const router = useRouter();
   const me = usePoll<Me>("/api/auth/me", 60000);
-  const room = usePoll<RoomInfo>("/api/me/room", 15000);
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [profileBusy, setProfileBusy] = useState(false);
   const [loadedProfile, setLoadedProfile] = useState(false);
+
   useEffect(() => {
-    if (me.data?.user && room.data && !loadedProfile) {
+    if (me.data?.user && !loadedProfile) {
       setName(me.data.user.name);
-      setPhone(room.data.profile?.phone ?? "");
+      setPhone(me.data.user.email?.replace(/.*@/, "") ?? "");
       setLoadedProfile(true);
     }
-  }, [me.data, room.data, loadedProfile]);
+  }, [me.data, loadedProfile]);
 
   const saveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,7 +37,6 @@ export default function CustomerSettingsPage() {
       toast("Profile updated.", "success");
       void res;
       await me.refresh();
-      await room.refresh();
       router.refresh();
     } catch (err) {
       toast(errorMessage(err), "error");
@@ -79,12 +77,13 @@ export default function CustomerSettingsPage() {
     }
   };
 
-  if ((me.error && !me.data) || (room.error && !room.data)) {
-    return <ErrorBlock message={me.error ?? room.error ?? "Failed to load settings"} onRetry={() => { me.refresh(); room.refresh(); }} />;
+  if (me.error && !me.data) {
+    return <ErrorBlock message={me.error ?? "Failed to load settings"} onRetry={() => me.refresh()} />;
   }
-  if (!me.data || !room.data) {
+  if (!me.data) {
     return <div className="panel"><LoadingBlock label="Loading your settings…" /></div>;
   }
+
   const user = me.data.user;
   if (!user) {
     return <ErrorBlock message="Your session has expired. Please sign in again." />;
@@ -112,8 +111,6 @@ export default function CustomerSettingsPage() {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge status="customer" />
-              {room.data.profile?.tier && <StatusBadge status={room.data.profile.tier} />}
-              {room.data.context.room && <Badge tone="pink"><Icon name="door" size={12} /> {room.data.context.room.name}</Badge>}
             </div>
             <button type="submit" className="btn btn-primary" disabled={profileBusy}>{profileBusy ? <Spinner size={14} /> : <Icon name="check" size={14} />} Save profile</button>
           </form>

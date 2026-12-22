@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
-import { NoRoomNote, SongItem, useSing, type ListSong } from "@/components/SongItem";
+import { SongItem, useSing, type ListSong } from "@/components/SongItem";
 import { EmptyState, ErrorBlock, LoadingBlock, PageHeader, Spinner } from "@/components/ui";
 import { api, useDebounced, usePoll } from "@/lib/client";
 import { formatClock } from "@/lib/time";
@@ -63,7 +63,7 @@ export default function SearchSongsPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Search Songs" subtitle="Find a song by title, artist or album, then press Sing to add it to your room queue." />
+      <PageHeader title="Search Songs" subtitle="Find a song by title, artist or album, then press Sing to add it to your personal queue." />
 
       {/* Search bar */}
       <section className="panel p-4 sm:p-5">
@@ -148,7 +148,7 @@ export default function SearchSongsPage() {
             <button type="button" className="icon-btn" onClick={() => refresh()} title="Refresh" aria-label="Refresh songs"><Icon name="refresh" size={15} className={loading ? "animate-spin" : ""} /></button>
           </div>
         </div>
-        <div className="mt-3"><NoRoomNote /></div>
+
       </section>
 
       {error && !data ? (
@@ -191,7 +191,7 @@ export default function SearchSongsPage() {
               <div className="mt-3">
                 <EmptyState icon="search" title="No songs match your search" text="Try a different title, artist, genre or language. If the song is missing from the library, send a song request.">
                   <button type="button" className="btn btn-ghost btn-sm" onClick={clearAll}>Clear filters</button>
-                  <Link href="/dashboard/room#request" className="btn btn-primary btn-sm"><Icon name="ticket" size={14} /> Request a song</Link>
+                  <Link href="/dashboard/songs-requests" className="btn btn-primary btn-sm"><Icon name="ticket" size={14} /> Request a song</Link>
                 </EmptyState>
               </div>
             ) : (
@@ -205,7 +205,7 @@ export default function SearchSongsPage() {
 
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-violet-400/15 bg-violet-500/[0.06] px-4 py-3.5 text-xs text-[#b6b0dc]">
             <span className="flex items-center gap-2"><Icon name="ticket" size={16} className="text-orange-300" /> Can&apos;t find a song? Send a request and staff will review it for the library.</span>
-            <Link href="/dashboard/room#request" className="btn btn-ghost btn-sm"><Icon name="send" size={13} /> Request a song</Link>
+            <Link href="/dashboard/songs-requests" className="btn btn-ghost btn-sm"><Icon name="send" size={13} /> Request a song</Link>
           </div>
         </>
       )}

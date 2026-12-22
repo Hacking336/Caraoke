@@ -129,7 +129,3 @@ export function useSing(onDone?: () => void) {
   };
   return { sing, busyId };
 }
-
-export function NoRoomNote() {
-  return null;
-}
