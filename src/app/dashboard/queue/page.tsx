@@ -69,7 +69,7 @@ export default function CustomerQueuePage() {
           <section className="panel xl:col-span-3">
             <header className="flex flex-wrap items-center justify-between gap-2 px-5 pt-5">
               <div>
-                <h2 className="text-[0.95rem] font-bold text-white">Currently playing · {data.room?.name}</h2>
+                <h2 className="text-[0.95rem] font-bold text-white">Currently playing</h2>
                 <p className="mt-0.5 text-xs text-[#9a93c4]">Songs play in queue order. The current song is never interrupted by new requests.</p>
               </div>
               <Badge tone="purple">{queue.length} waiting · max {data.prefs?.queue_max_per_session ?? 8}</Badge>

@@ -177,7 +177,6 @@ export function KaraokePlayer({
     setCurrentTime(0);
 
     if (song.audio_status !== "unavailable" && url) {
-      // Resume from the server-side position only when the room was actually playing.
       const startPos = pb.position > 0.5 && pb.position < dur - 1.5 ? pb.position : 0;
       pendingSeek.current = startPos;
       setCurrentTime(startPos);
@@ -554,32 +553,28 @@ export function KaraokePlayer({
   if (!data) {
     return (
       <div className={`panel flex flex-col items-center justify-center gap-3 p-10 text-sm text-[#9a93c4] ${className}`}>
-        <Spinner size={24} className="text-violet-300" /> Connecting to your room…
+        <Spinner size={24} className="text-violet-300" /> Connecting…
       </div>
     );
   }
 
-  if (data.state !== "active" || !data.room || !data.session) {
+  if (data.state !== "active" || !data.current) {
     return (
       <div className={`panel p-6 ${className}`}>
         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-violet-400/20 px-5 py-9 text-center">
           <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-500/12 text-violet-300">
             <Icon name="mic" size={22} />
           </span>
-          <h3 className="mt-3 text-base font-bold text-white">
-            {data.state === "reserved" && data.room ? `${data.room.name} is reserved for you` : "You are not in a karaoke room yet"}
-          </h3>
+          <h3 className="mt-3 text-base font-bold text-white">Start Singing</h3>
           <p className="mt-1 max-w-md text-xs leading-relaxed text-[#9a93c4]">
-            {data.state === "reserved"
-              ? "Check in at the front desk when you arrive. After check-in, the karaoke player and queue unlock here."
-              : "Start a walk-in session in an available room or book a reservation. Then the karaoke player and your room queue appear here."}
+            Browse songs and select one to start your karaoke session.
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
-            <Link href="/dashboard/room" className="btn btn-primary btn-sm">
-              <Icon name="door" size={14} /> Room Info &amp; Booking
-            </Link>
-            <Link href="/dashboard/search" className="btn btn-ghost btn-sm">
+            <Link href="/dashboard/search" className="btn btn-primary btn-sm">
               <Icon name="search" size={14} /> Browse songs
+            </Link>
+            <Link href="/dashboard/queue" className="btn btn-ghost btn-sm">
+              <Icon name="list" size={14} /> View queue
             </Link>
           </div>
         </div>
@@ -594,9 +589,9 @@ export function KaraokePlayer({
           <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-pink-500/12 text-pink-300">
             <Icon name="music" size={22} />
           </span>
-          <h3 className="mt-3 text-base font-bold text-white">No song is playing in {data.room.name}</h3>
+          <h3 className="mt-3 text-base font-bold text-white">No song is playing</h3>
           <p className="mt-1 max-w-md text-xs leading-relaxed text-[#9a93c4]">
-            Pick a song and press Sing. It starts right away when the queue is empty, or joins the end of the queue.
+            Pick a song and press Sing. It starts right away when the queue is empty.
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <Link href="/dashboard/search" className="btn btn-pink btn-sm">
@@ -675,7 +670,7 @@ export function KaraokePlayer({
               {isPlaying ? "Now singing" : "Ready to sing"}
             </Badge>
             <span className="badge badge-purple">
-              <Icon name="door" size={12} /> {data.room.name}
+              <Icon name="user" size={12} /> My Karaoke
             </span>
             {lyricsLines.length > 0 && (
               <Badge tone="blue">

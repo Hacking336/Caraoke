@@ -20,8 +20,7 @@ type CustomerRow = {
   spent: number;
   last_visit: string | null;
   favorites: number;
-  reservations: number;
-  active_room: string | null;
+  plays: number;
 };
 
 export default function AdminCustomersPage() {
@@ -92,7 +91,7 @@ export default function AdminCustomersPage() {
                 <tr>
                   <th>Customer</th>
                   <th>Tier</th>
-                  <th>Sessions</th>
+                  <th>Plays</th>
                   <th>Total spent</th>
                   <th>Last visit</th>
                   <th>Status</th>
@@ -108,13 +107,13 @@ export default function AdminCustomersPage() {
                           {c.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}
                         </span>
                         <div className="min-w-0">
-                          <p className="truncate font-semibold text-white">{c.name} {c.active_room && <Badge tone="pink" className="ml-1">{c.active_room}</Badge>}</p>
+                          <p className="truncate font-semibold text-white">{c.name}</p>
                           <p className="truncate text-[11px] text-[#8d86b8]">{c.email}{c.phone ? ` · ${c.phone}` : ""}</p>
                         </div>
                       </div>
                     </td>
                     <td><StatusBadge status={c.tier ?? "Regular"} /></td>
-                    <td className="text-sm font-bold">{c.sessions}</td>
+                    <td className="text-sm font-bold">{c.plays}</td>
                     <td className="whitespace-nowrap text-sm font-bold text-orange-300">{formatPeso(c.spent)}</td>
                     <td className="whitespace-nowrap text-xs text-[#9a93c4]">{c.last_visit ? formatDateTime(c.last_visit) : "Never"}</td>
                     <td><StatusBadge status={c.status} /></td>
@@ -141,7 +140,7 @@ export default function AdminCustomersPage() {
           confirm?.status === "active" ? (
             <><b className="text-white">{confirm.name}</b> will be signed out and cannot sign in again until reactivated. Their history stays saved.</>
           ) : (
-            <><b className="text-white">{confirm?.name}</b> will be able to sign in and book rooms again.</>
+            <><b className="text-white">{confirm?.name}</b> will be able to sign in again.</>
           )
         }
         confirmLabel={busy ? "Saving…" : confirm?.status === "active" ? "Deactivate account" : "Activate account"}

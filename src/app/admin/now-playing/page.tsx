@@ -34,7 +34,7 @@ export default function AdminNowPlayingPage() {
     <div className="space-y-5">
       <PageHeader
         title="Now Playing"
-        subtitle="Live karaoke sessions across all rooms. Positions follow the customer's actual audio playback."
+        subtitle="Live karaoke sessions across all users. Positions follow the customer's actual audio playback."
         actions={
           <>
             <LiveBadge label="Live · updates every 4s" />
@@ -51,9 +51,8 @@ export default function AdminNowPlayingPage() {
         <ErrorBlock message={error} onRetry={() => refresh()} />
       ) : data && data.nowPlaying.length === 0 ? (
         <div className="panel p-5">
-          <EmptyState icon="music" title="No active karaoke sessions" text="When a customer checks in, their room, current song and playback progress appear here.">
-            <Link href="/admin/reservations" className="btn btn-primary btn-sm"><Icon name="calendar" size={14} /> Open reservations</Link>
-            <Link href="/admin/rooms" className="btn btn-ghost btn-sm"><Icon name="rooms" size={14} /> View rooms</Link>
+          <EmptyState icon="music" title="No active karaoke sessions" text="When a customer starts singing, their current song and playback progress appear here.">
+            <Link href="/dashboard/search" className="btn btn-primary btn-sm"><Icon name="search" size={14} /> Browse songs</Link>
           </EmptyState>
         </div>
       ) : (
@@ -66,16 +65,16 @@ export default function AdminNowPlayingPage() {
                 <div className="viewer-bg p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="text-base font-extrabold text-white">{s.roomName}</span>
+                      <span className="text-base font-extrabold text-white">{s.customerName}</span>
                       <StatusBadge status="occupied" label="Live session" />
                       {c && <StatusBadge status={c.state === "playing" ? "playing" : c.state === "paused" ? "paused" : "stopped"} label={c.state === "playing" ? "Playing" : c.state === "paused" ? "Paused" : "Ready"} />}
                     </div>
                     <span className="flex items-center gap-1 text-[11px] text-[#9a93c4]">
-                      <Icon name="clock" size={12} /> {formatElapsed(s.startedAt)} · {s.guestCount} guests
+                      <Icon name="clock" size={12} /> {formatElapsed(s.startedAt)}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs text-[#9a93c4]">
-                    Customer: <span className="font-semibold text-[#d9d5f0]">{s.customerName}</span> · Session #{s.sessionId}
+                                      <p className="mt-1 text-xs text-[#9a93c4]">
+                    User: <span className="font-semibold text-[#d9d5f0]">{s.customerName}</span>
                   </p>
 
                   {c ? (
@@ -97,14 +96,14 @@ export default function AdminNowPlayingPage() {
                         <Link href="/admin/queue" className="btn btn-ghost btn-sm">
                           <Icon name="list" size={14} /> Manage queue
                         </Link>
-                        <Link href={`/admin/rooms/${s.roomId}`} className="btn btn-outline btn-sm">
-                          <Icon name="door" size={14} /> Room details
+                        <Link href="/admin/customers" className="btn btn-outline btn-sm">
+                          <Icon name="user" size={14} /> Customer details
                         </Link>
                       </div>
                     </div>
                   ) : (
                     <div className="mt-4 rounded-2xl border border-dashed border-violet-400/20 bg-black/20 px-4 py-5 text-center text-xs text-[#9a93c4]">
-                      No song is playing in this room right now. {s.queueCount} song{s.queueCount === 1 ? "" : "s"} waiting.
+                      No song is playing right now. {s.queueCount} song{s.queueCount === 1 ? "" : "s"} waiting.
                     </div>
                   )}
 

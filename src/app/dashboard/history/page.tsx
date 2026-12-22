@@ -13,7 +13,6 @@ import { formatClock, formatDateTime, formatDuration } from "@/lib/format-extra"
 type HistoryItem = ListSong & {
   played_at: string;
   duration_played: number;
-  room_name: string | null;
   is_favorite: number;
 };
 
@@ -104,7 +103,6 @@ export default function HistoryPage() {
                   <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11px] text-[#8d86b8]">
                     <Icon name="clock" size={11} />
                     <span>{formatDateTime(item.played_at)}</span>
-                    {item.room_name && <><span>·</span><span>{item.room_name}</span></>}
                     <span>·</span><span>sang {formatClock(item.duration_played)}</span>
                     {item.genre && <><span>·</span><span>{item.genre}</span></>}
                   </p>
@@ -127,7 +125,7 @@ export default function HistoryPage() {
                   <button type="button" className="btn btn-ghost btn-sm" onClick={() => setPlaylistFor(item)}>
                     <Icon name="playlist" size={14} /> Playlist
                   </button>
-                  <button type="button" className="btn btn-pink btn-sm" disabled={busyId === item.id || item.is_active === 0} onClick={() => sing(item)} title={item.is_active === 0 ? "This song is no longer in the library" : "Add to your room queue"}>
+                  <button type="button" className="btn btn-pink btn-sm" disabled={busyId === item.id || item.is_active === 0} onClick={() => sing(item)} title={item.is_active === 0 ? "This song is no longer in the library" : "Add to your queue"}>
                     {busyId === item.id ? <Spinner size={13} /> : <Icon name="mic" size={14} />} Sing again
                   </button>
                 </div>

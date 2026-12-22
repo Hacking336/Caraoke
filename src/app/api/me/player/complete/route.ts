@@ -1,7 +1,7 @@
 import { requireUser } from "@/lib/auth";
 import { get } from "@/lib/db";
 import { ApiError, handleError, json, num, readJson } from "@/lib/http";
-import { finishCurrent, getActiveSessionForUser, type QueueRow } from "@/lib/queue";
+import { finishCurrent, type QueueRow } from "@/lib/queue";
 import { buildPlayerState } from "@/lib/player";
 import { getSettings } from "@/lib/settings";
 
@@ -12,14 +12,12 @@ export async function POST(req: Request) {
     const body = await readJson(req);
     const queueId = num(body.queueId, 0);
     const playedSeconds = Math.max(0, num(body.playedSeconds, 0));
-    const session = getActiveSessionForUser(user.id);
-    if (!session) throw new ApiError(409, "No active session.");
-    const entry = get<QueueRow>("SELECT * FROM song_queue WHERE id = ? AND session_id = ? AND status = 'playing'", queueId, session.id);
+    const entry = get<QueueRow>("SELECT * FROM song_queue WHERE id = ? AND user_id = ? AND status = 'playing'", queueId, user.id);
     if (!entry) {
       // Already advanced (for example by an admin). Return the current state.
       return json({ ok: true, alreadyHandled: true, state: buildPlayerState(user.id) });
     }
-    const result = finishCurrent(session.id, "completed", { playedSeconds, actorId: user.id });
+    const result = finishCurrent(user.id, "completed", { playedSeconds, actorId: user.id });
     const settings = getSettings();
     return json({
       ok: true,

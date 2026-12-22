@@ -35,49 +35,6 @@ CREATE TABLE IF NOT EXISTS password_resets (
   created_at TEXT NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS rooms (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name TEXT NOT NULL,
-  capacity INTEGER NOT NULL DEFAULT 8,
-  hourly_rate REAL NOT NULL DEFAULT 500,
-  status TEXT NOT NULL DEFAULT 'available' CHECK(status IN ('available','occupied','reserved','maintenance')),
-  is_active INTEGER NOT NULL DEFAULT 1,
-  description TEXT,
-  created_at TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS reservations (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  customer_id INTEGER NOT NULL REFERENCES users(id),
-  room_id INTEGER NOT NULL REFERENCES rooms(id),
-  date TEXT NOT NULL,
-  start_time TEXT NOT NULL,
-  end_time TEXT NOT NULL,
-  guests INTEGER NOT NULL DEFAULT 2,
-  status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected','cancelled','checked_in','completed')),
-  payment_status TEXT NOT NULL DEFAULT 'unpaid' CHECK(payment_status IN ('unpaid','paid','refunded')),
-  notes TEXT,
-  is_demo INTEGER NOT NULL DEFAULT 0,
-  created_at TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_reservations_room_date ON reservations(room_id, date);
-CREATE INDEX IF NOT EXISTS idx_reservations_customer ON reservations(customer_id);
-
-CREATE TABLE IF NOT EXISTS karaoke_sessions (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  room_id INTEGER NOT NULL REFERENCES rooms(id),
-  customer_id INTEGER NOT NULL REFERENCES users(id),
-  reservation_id INTEGER REFERENCES reservations(id),
-  guest_count INTEGER NOT NULL DEFAULT 1,
-  started_at TEXT NOT NULL,
-  ended_at TEXT,
-  planned_end_at TEXT,
-  status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','completed')),
-  is_demo INTEGER NOT NULL DEFAULT 0
-);
-CREATE UNIQUE INDEX IF NOT EXISTS idx_one_active_session_per_room ON karaoke_sessions(room_id) WHERE status = 'active';
-CREATE INDEX IF NOT EXISTS idx_sessions_customer ON karaoke_sessions(customer_id);
-
 CREATE TABLE IF NOT EXISTS songs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   title TEXT NOT NULL,
@@ -113,8 +70,7 @@ CREATE INDEX IF NOT EXISTS idx_lyrics_song ON song_lyrics(song_id);
 
 CREATE TABLE IF NOT EXISTS song_queue (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  session_id INTEGER NOT NULL REFERENCES karaoke_sessions(id) ON DELETE CASCADE,
-  room_id INTEGER NOT NULL REFERENCES rooms(id),
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   song_id INTEGER NOT NULL REFERENCES songs(id),
   requested_by INTEGER NOT NULL REFERENCES users(id),
   position INTEGER NOT NULL DEFAULT 1,
@@ -126,15 +82,11 @@ CREATE TABLE IF NOT EXISTS song_queue (
   playback_state TEXT NOT NULL DEFAULT 'stopped' CHECK(playback_state IN ('stopped','playing','paused')),
   playback_updated_at TEXT
 );
-CREATE INDEX IF NOT EXISTS idx_queue_session_status ON song_queue(session_id, status, position);
-CREATE INDEX IF NOT EXISTS idx_queue_room ON song_queue(room_id);
+CREATE INDEX IF NOT EXISTS idx_queue_user_status ON song_queue(user_id, status, position);
 
 CREATE TABLE IF NOT EXISTS payments (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  session_id INTEGER REFERENCES karaoke_sessions(id),
-  reservation_id INTEGER REFERENCES reservations(id),
   customer_id INTEGER REFERENCES users(id),
-  room_id INTEGER REFERENCES rooms(id),
   amount REAL NOT NULL,
   method TEXT NOT NULL DEFAULT 'cash' CHECK(method IN ('cash','gcash','maya','card')),
   status TEXT NOT NULL DEFAULT 'completed' CHECK(status IN ('completed','pending','refunded')),
@@ -175,8 +127,6 @@ CREATE TABLE IF NOT EXISTS play_history (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL REFERENCES users(id),
   song_id INTEGER NOT NULL REFERENCES songs(id),
-  room_id INTEGER REFERENCES rooms(id),
-  session_id INTEGER REFERENCES karaoke_sessions(id),
   played_at TEXT NOT NULL,
   duration_played REAL NOT NULL DEFAULT 0,
   is_demo INTEGER NOT NULL DEFAULT 0
@@ -198,15 +148,17 @@ CREATE TABLE IF NOT EXISTS song_requests (
 );
 CREATE INDEX IF NOT EXISTS idx_requests_user ON song_requests(user_id);
 
-CREATE TABLE IF NOT EXISTS chat_messages (
+CREATE TABLE IF NOT EXISTS subscriptions (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  room_id INTEGER NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
-  user_id INTEGER NOT NULL REFERENCES users(id),
-  message TEXT NOT NULL,
-  is_demo INTEGER NOT NULL DEFAULT 0,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  plan TEXT NOT NULL DEFAULT 'free' CHECK(plan IN ('free','basic','premium')),
+  status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','cancelled','expired')),
+  started_at TEXT NOT NULL,
+  expires_at TEXT,
+  amount REAL NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL
 );
-CREATE INDEX IF NOT EXISTS idx_chat_room ON chat_messages(room_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_subscriptions_user ON subscriptions(user_id);
 
 CREATE TABLE IF NOT EXISTS inventory (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -225,7 +177,6 @@ CREATE TABLE IF NOT EXISTS activity_logs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   type TEXT NOT NULL,
   message TEXT NOT NULL,
-  room_id INTEGER REFERENCES rooms(id),
   user_id INTEGER REFERENCES users(id),
   is_demo INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL

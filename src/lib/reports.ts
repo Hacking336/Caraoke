@@ -49,12 +49,10 @@ export function getRevenue(periodInput?: string | null, fromInput?: string | nul
     to = toInput || today;
   }
 
-  // Guard invalid ranges
   const dateRe = /^\d{4}-\d{2}-\d{2}$/;
   if (!dateRe.test(from)) from = today;
   if (!dateRe.test(to)) to = today;
   if (from > to) [from, to] = [to, from];
-  // Cap range to 400 days for daily detail
   const minDate = addDaysStr(today, -800);
   if (from < minDate) from = minDate;
   if (to > addDaysStr(today, 1)) to = today;
@@ -68,7 +66,6 @@ export function getRevenue(periodInput?: string | null, fromInput?: string | nul
     endUtc
   );
 
-  // Build bucket keys
   const buckets: RevenueBucket[] = [];
   const keyToIdx = new Map<string, number>();
   const pushBucket = (key: string, label: string, short: string) => {
@@ -144,161 +141,6 @@ export function getRevenue(periodInput?: string | null, fromInput?: string | nul
   };
 }
 
-export function getOverviewStats() {
-  const today = manilaToday();
-  const startUtc = manilaToUtc(today, "00:00").toISOString();
-  const endUtc = manilaToUtc(addDaysStr(today, 1), "00:00").toISOString();
-  const yStart = manilaToUtc(addDaysStr(today, -1), "00:00").toISOString();
-
-  const occupied = get<{ c: number }>(
-    "SELECT COUNT(DISTINCT ks.room_id) AS c FROM karaoke_sessions ks JOIN rooms r ON r.id = ks.room_id WHERE ks.status = 'active' AND r.is_active = 1"
-  )?.c ?? 0;
-  const totalRooms = get<{ c: number }>("SELECT COUNT(*) AS c FROM rooms WHERE is_active = 1")?.c ?? 0;
-
-  const songsToday = get<{ c: number }>("SELECT COUNT(*) AS c FROM play_history WHERE played_at >= ? AND played_at < ?", startUtc, endUtc)?.c ?? 0;
-  const songsYesterday = get<{ c: number }>("SELECT COUNT(*) AS c FROM play_history WHERE played_at >= ? AND played_at < ?", yStart, startUtc)?.c ?? 0;
-
-  const custRows = all<{ customer_id: number }>(
-    `SELECT customer_id FROM karaoke_sessions WHERE started_at >= ? AND started_at < ?
-     UNION
-     SELECT customer_id FROM reservations WHERE date = ? AND status IN ('approved','checked_in','completed')`,
-    startUtc,
-    endUtc,
-    today
-  );
-  const customersToday = new Set(custRows.map((r) => r.customer_id)).size;
-  const yCustRows = all<{ customer_id: number }>("SELECT customer_id FROM karaoke_sessions WHERE started_at >= ? AND started_at < ?", yStart, startUtc);
-  const customersYesterday = new Set(yCustRows.map((r) => r.customer_id)).size;
-
-  const revToday = get<{ s: number | null }>("SELECT SUM(amount) AS s FROM payments WHERE status = 'completed' AND paid_at >= ? AND paid_at < ?", startUtc, endUtc)?.s ?? 0;
-  const revYesterday = get<{ s: number | null }>("SELECT SUM(amount) AS s FROM payments WHERE status = 'completed' AND paid_at >= ? AND paid_at < ?", yStart, startUtc)?.s ?? 0;
-
-  const pendingReservations = get<{ c: number }>("SELECT COUNT(*) AS c FROM reservations WHERE status = 'pending'")?.c ?? 0;
-  const pendingRequests = get<{ c: number }>("SELECT COUNT(*) AS c FROM song_requests WHERE status = 'pending'")?.c ?? 0;
-  const activeSessions = get<{ c: number }>("SELECT COUNT(*) AS c FROM karaoke_sessions WHERE status = 'active'")?.c ?? 0;
-  const queuedSongs = get<{ c: number }>("SELECT COUNT(*) AS c FROM song_queue WHERE status = 'pending'")?.c ?? 0;
-
-  return {
-    activeRooms: occupied,
-    totalRooms,
-    songsToday,
-    songsYesterday,
-    customersToday,
-    customersYesterday,
-    revenueToday: Math.round(revToday * 100) / 100,
-    revenueYesterday: Math.round(revYesterday * 100) / 100,
-    pendingReservations,
-    pendingRequests,
-    activeSessions,
-    queuedSongs,
-    today,
-  };
-}
-
-export type AdminRoomView = {
-  id: number;
-  name: string;
-  capacity: number;
-  hourly_rate: number;
-  status: string;
-  is_active: number;
-  description: string | null;
-  session: null | {
-    id: number;
-    customer_id: number;
-    customer_name: string;
-    guest_count: number;
-    started_at: string;
-    planned_end_at: string | null;
-    reservation_id: number | null;
-  };
-  current: null | {
-    queueId: number;
-    songId: number;
-    title: string;
-    artist: string;
-    duration_seconds: number;
-    position: number;
-    state: string;
-    requested_by_name: string;
-  };
-  queueCount: number;
-};
-
-export function getAdminRooms(): AdminRoomView[] {
-  const rooms = all<{ id: number; name: string; capacity: number; hourly_rate: number; status: string; is_active: number; description: string | null }>(
-    "SELECT id, name, capacity, hourly_rate, status, is_active, description FROM rooms ORDER BY id ASC"
-  );
-  return rooms.map((room) => {
-    const session = get<{
-      id: number; customer_id: number; customer_name: string; guest_count: number; started_at: string; planned_end_at: string | null; reservation_id: number | null;
-    }>(
-      `SELECT ks.id, ks.customer_id, u.name AS customer_name, ks.guest_count, ks.started_at, ks.planned_end_at, ks.reservation_id
-       FROM karaoke_sessions ks JOIN users u ON u.id = ks.customer_id
-       WHERE ks.room_id = ? AND ks.status = 'active' LIMIT 1`,
-      room.id
-    );
-    let current: AdminRoomView["current"] = null;
-    let queueCount = 0;
-    if (session) {
-      const playing: QueueRow | null = getPlayingEntry(session.id);
-      if (playing) {
-        const song: SongRow | undefined = getSong(playing.song_id);
-        const player = get<{ name: string }>("SELECT name FROM users WHERE id = ?", playing.requested_by);
-        if (song) {
-          const pb = effectivePlayback(playing, song.duration_seconds);
-          current = {
-            queueId: playing.id,
-            songId: song.id,
-            title: song.title,
-            artist: song.artist,
-            duration_seconds: song.duration_seconds,
-            position: pb.position,
-            state: pb.state,
-            requested_by_name: player?.name ?? "Customer",
-          };
-        }
-      }
-      queueCount = get<{ c: number }>("SELECT COUNT(*) AS c FROM song_queue WHERE session_id = ? AND status = 'pending'", session.id)?.c ?? 0;
-    }
-    return {
-      ...room,
-      session: session ?? null,
-      current,
-      queueCount,
-    };
-  });
-}
-
-export function getUpcomingQueue(limit = 40) {
-  const rows = all<{
-    queueId: number; sessionId: number; roomId: number; roomName: string; position: number; createdAt: string;
-    requestedByName: string; songId: number;
-  }>(
-    `SELECT q.id AS queueId, q.session_id AS sessionId, q.room_id AS roomId, r.name AS roomName, q.position, q.created_at AS createdAt,
-            u.name AS requestedByName, q.song_id AS songId
-     FROM song_queue q
-     JOIN karaoke_sessions ks ON ks.id = q.session_id AND ks.status = 'active'
-     JOIN rooms r ON r.id = q.room_id
-     JOIN users u ON u.id = q.requested_by
-     WHERE q.status = 'pending'
-     ORDER BY r.name ASC, q.position ASC, q.id ASC
-     LIMIT ?`,
-    limit
-  );
-  return rows.map((row) => {
-    const song = getSong(row.songId);
-    return {
-      ...row,
-      title: song?.title ?? "Unknown song",
-      artist: song?.artist ?? "Unknown artist",
-      duration_seconds: song?.duration_seconds ?? 0,
-      audio_status: song?.audio_status ?? "unavailable",
-      status: "pending" as const,
-    };
-  });
-}
-
 export function getPopularSongs(limit = 8) {
   const rows = all<{ song_id: number; plays: number; last_played: string }>(
     `SELECT song_id, COUNT(*) AS plays, MAX(played_at) AS last_played
@@ -324,44 +166,44 @@ export function getPopularSongs(limit = 8) {
 }
 
 export function getNowPlaying() {
-  const sessions = all<{
-    sessionId: number; roomId: number; roomName: string; customerId: number; customerName: string; guestCount: number;
-    startedAt: string; plannedEndAt: string | null;
+  const rows = all<{
+    userId: number;
+    name: string;
+    songId: number;
+    title: string;
+    artist: string;
+    startedAt: string;
+    position: number;
+    state: string;
+    queueCount: number;
   }>(
-    `SELECT ks.id AS sessionId, ks.room_id AS roomId, r.name AS roomName, ks.customer_id AS customerId, u.name AS customerName,
-            ks.guest_count AS guestCount, ks.started_at AS startedAt, ks.planned_end_at AS plannedEndAt
-     FROM karaoke_sessions ks JOIN rooms r ON r.id = ks.room_id JOIN users u ON u.id = ks.customer_id
-     WHERE ks.status = 'active' ORDER BY r.name ASC`
+    `SELECT u.id AS userId, u.name, q.song_id AS songId, s.title, s.artist,
+      q.started_at AS startedAt, q.playback_position AS position,
+      q.playback_state AS state,
+      (SELECT COUNT(*) FROM song_queue WHERE user_id = u.id AND status = 'pending') AS queueCount
+     FROM song_queue q
+     JOIN users u ON u.id = q.user_id
+     JOIN songs s ON s.id = q.song_id
+     WHERE q.status = 'playing'
+     ORDER BY q.started_at DESC LIMIT 10`
   );
-  return sessions.map((s) => {
-    const playing = getPlayingEntry(s.sessionId);
-    let current: null | {
-      queueId: number; songId: number; title: string; artist: string; duration_seconds: number; position: number; state: string;
-      requestedByName: string; audio_status: string;
-    } = null;
-    if (playing) {
-      const song = getSong(playing.song_id);
-      const player = get<{ name: string }>("SELECT name FROM users WHERE id = ?", playing.requested_by);
-      if (song) {
-        const pb = effectivePlayback(playing, song.duration_seconds);
-        current = {
-          queueId: playing.id,
-          songId: song.id,
-          title: song.title,
-          artist: song.artist,
-          duration_seconds: song.duration_seconds,
-          position: pb.position,
-          state: pb.state,
-          requestedByName: player?.name ?? "Customer",
-          audio_status: song.audio_status,
-        };
-      }
-    }
-    return {
-      ...s,
-      current,
-      queue: getUpcomingQueue(50).filter((q) => q.sessionId === s.sessionId),
-      queueCount: get<{ c: number }>("SELECT COUNT(*) AS c FROM song_queue WHERE session_id = ? AND status = 'pending'", s.sessionId)?.c ?? 0,
-    };
-  });
+  return rows.map((r) => ({
+    sessionId: r.userId,
+    customerId: r.userId,
+    customerName: r.name,
+    startedAt: r.startedAt,
+    current: {
+      queueId: 0,
+      songId: r.songId,
+      title: r.title,
+      artist: r.artist,
+      duration_seconds: 180,
+      position: r.position,
+      state: r.state,
+      requestedByName: r.name,
+      audio_status: "demo",
+    },
+    queue: [],
+    queueCount: r.queueCount,
+  }));
 }

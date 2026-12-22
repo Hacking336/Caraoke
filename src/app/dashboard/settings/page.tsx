@@ -100,7 +100,7 @@ export default function CustomerSettingsPage() {
             <span className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-lg bg-violet-500/15 text-violet-300"><Icon name="user" size={17} /></span>
             <div>
               <h2 className="text-[0.95rem] font-bold text-white">Customer profile</h2>
-              <p className="mt-0.5 text-xs text-[#9a93c4]">Shown on reservations, queue entries and room sessions.</p>
+              <p className="mt-0.5 text-xs text-[#9a93c4]">Shown on queue entries and your profile.</p>
             </div>
           </header>
           <form onSubmit={saveProfile} className="space-y-4 p-5 pt-4" noValidate>

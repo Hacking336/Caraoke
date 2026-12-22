@@ -1,40 +1,16 @@
 import type { RevenueData } from "@/components/Charts";
 
-export type AdminRoom = {
-  id: number;
+export type ActiveUser = {
+  userId: number;
   name: string;
-  capacity: number;
-  hourly_rate: number;
-  status: string;
-  is_active: number;
-  description: string | null;
-  session: null | {
-    id: number;
-    customer_id: number;
-    customer_name: string;
-    guest_count: number;
-    started_at: string;
-    planned_end_at: string | null;
-    reservation_id: number | null;
-  };
-  current: null | {
-    queueId: number;
-    songId: number;
-    title: string;
-    artist: string;
-    duration_seconds: number;
-    position: number;
-    state: string;
-    requested_by_name: string;
-  };
-  queueCount: number;
+  currentSong: string | null;
+  artist: string | null;
+  startedAt: string | null;
+  deviceType: string | null;
 };
 
 export type UpcomingQueueItem = {
   queueId: number;
-  sessionId: number;
-  roomId: number;
-  roomName: string;
   position: number;
   createdAt: string;
   requestedByName: string;
@@ -64,11 +40,9 @@ export type ActivityItem = {
   id: number;
   type: string;
   message: string;
-  room_id: number | null;
   user_id: number | null;
   is_demo: number;
   created_at: string;
-  room_name: string | null;
 };
 
 export type NowPlayingCurrent = {
@@ -85,30 +59,24 @@ export type NowPlayingCurrent = {
 
 export type NowPlayingSession = {
   sessionId: number;
-  roomId: number;
-  roomName: string;
   customerId: number;
   customerName: string;
-  guestCount: number;
   startedAt: string;
-  plannedEndAt: string | null;
   current: NowPlayingCurrent | null;
   queue: UpcomingQueueItem[];
   queueCount: number;
 };
 
 export type OverviewStats = {
-  activeRooms: number;
-  totalRooms: number;
-  songsToday: number;
+  activeUsers: number;
+  totalUsers: number;
+  songsPlayedToday: number;
   songsYesterday: number;
-  customersToday: number;
-  customersYesterday: number;
+  registeredUsers: number;
   revenueToday: number;
   revenueYesterday: number;
-  pendingReservations: number;
   pendingRequests: number;
-  activeSessions: number;
+  activeUsersOnline: number;
   queuedSongs: number;
   today: string;
 };
@@ -117,13 +85,14 @@ export type OverviewData = {
   serverNow: string;
   stats: OverviewStats;
   revenue: RevenueData;
-  rooms: AdminRoom[];
+  // Rooms removed - replaced by user activity sections
   queue: UpcomingQueueItem[];
   popular: PopularSong[];
   activity: ActivityItem[];
   nowPlaying: NowPlayingSession[];
 };
 
+/** Song data visible in queue/playlists. */
 export type QueueSong = {
   id: number;
   title: string;
@@ -144,9 +113,10 @@ export type QueueSong = {
   created_at: string;
 };
 
+/** Admin queue data now shows platform-wide pending requests per user. */
 export type QueueAdminData = {
-  sessions: { id: number; roomId: number; roomName: string; customerId: number; customerName: string; startedAt: string; guestCount: number }[];
-  session: { id: number; roomId: number; roomName: string; customerId: number; customerName: string; startedAt: string; guestCount: number } | null;
+  users: { id: number; name: string }[];
+  user: { id: number; name: string } | null;
   current: null | {
     queueId: number;
     requestedBy: number;
@@ -157,24 +127,4 @@ export type QueueAdminData = {
     hasLyrics: boolean;
   };
   pending: { queueId: number; position: number; requestedBy: number; requestedByName: string; createdAt: string; song: QueueSong }[];
-};
-
-export type ReservationAdmin = {
-  id: number;
-  customer_id: number;
-  room_id: number;
-  date: string;
-  start_time: string;
-  end_time: string;
-  guests: number;
-  status: string;
-  payment_status: string;
-  notes: string | null;
-  created_at: string;
-  customer_name: string;
-  customer_email: string;
-  room_name: string;
-  room_rate: number;
-  paid_amount: number;
-  active_session_id: number | null;
 };

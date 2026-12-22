@@ -11,11 +11,9 @@ import { formatClock, formatDateTime, formatDateOnly, formatPeso, formatPrettyDa
 
 type Detail = {
   customer: { id: number; name: string; email: string; status: string; created_at: string; phone: string | null; tier: string | null; notes: string | null; joined_at: string | null };
-  stats: { sessions: number; spent: number; plays: number; favorites: number; reservations: number };
-  reservations: { id: number; room_name: string; date: string; start_time: string; end_time: string; guests: number; status: string; payment_status: string }[];
-  sessions: { id: number; room_name: string; started_at: string; ended_at: string | null; guest_count: number; status: string }[];
-  plays: { id: number; title: string; artist: string; played_at: string; room_name: string | null }[];
-  payments: { id: number; amount: number; method: string; status: string; paid_at: string; room_name: string | null }[];
+  stats: { plays: number; spent: number; favorites: number; queue: number };
+  plays: { id: number; title: string; artist: string; played_at: string }[];
+  payments: { id: number; amount: number; method: string; status: string; paid_at: string }[];
   favorites: { id: number; title: string; artist: string }[];
 };
 
@@ -60,7 +58,7 @@ export default function AdminCustomerDetailPage() {
     );
   }
 
-  const { customer, stats, reservations, sessions, plays, payments, favorites } = data;
+  const { customer, stats, plays, payments, favorites } = data;
 
   return (
     <div className="space-y-5">
@@ -88,40 +86,13 @@ export default function AdminCustomerDetailPage() {
       </section>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <StatCard label="Sessions" value={stats.sessions} icon="door" tone="purple" />
-        <StatCard label="Total Spent" value={formatPeso(stats.spent)} icon="creditCard" tone="orange" />
         <StatCard label="Songs Played" value={stats.plays} icon="music" tone="pink" />
-        <StatCard label="Reservations" value={stats.reservations} icon="calendar" tone="blue" />
+        <StatCard label="Total Spent" value={formatPeso(stats.spent)} icon="creditCard" tone="orange" />
         <StatCard label="Favorites" value={stats.favorites} icon="heart" tone="green" />
+        <StatCard label="Queue" value={stats.queue} icon="list" tone="purple" />
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-        <section className="panel overflow-hidden">
-          <header className="px-5 pt-5"><h2 className="text-[0.95rem] font-bold text-white">Reservation history</h2><p className="mt-0.5 text-xs text-[#9a93c4]">Previous and upcoming reservations</p></header>
-          <div className="p-5 pt-4">
-            {reservations.length === 0 ? (
-              <EmptyState icon="calendar" title="No reservations yet" text="Bookings made by this customer appear here." />
-            ) : (
-              <div className="table-wrap">
-                <table className="data">
-                  <thead><tr><th>Room</th><th>Schedule</th><th>Guests</th><th>Status</th><th>Payment</th></tr></thead>
-                  <tbody>
-                    {reservations.map((r) => (
-                      <tr key={r.id}>
-                        <td className="font-semibold text-white">{r.room_name}</td>
-                        <td className="whitespace-nowrap text-xs">{formatPrettyDate(r.date)}<br /><span className="text-[#8d86b8]">{formatPrettyTime(r.start_time)} – {formatPrettyTime(r.end_time)}</span></td>
-                        <td className="text-center">{r.guests}</td>
-                        <td><StatusBadge status={r.status} /></td>
-                        <td><StatusBadge status={r.payment_status} /></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        </section>
-
         <section className="panel">
           <header className="px-5 pt-5"><h2 className="text-[0.95rem] font-bold text-white">Songs played</h2><p className="mt-0.5 text-xs text-[#9a93c4]">Latest play history for this customer</p></header>
           <div className="p-4 pt-3">
@@ -134,7 +105,7 @@ export default function AdminCustomerDetailPage() {
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-pink-500/15 text-pink-300"><Icon name="music" size={14} /></span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-xs font-bold text-white">{p.title} <span className="font-normal text-[#9a93c4]">· {p.artist}</span></p>
-                      <p className="text-[10px] text-[#8d86b8]">{formatDateTime(p.played_at)}{p.room_name ? ` · ${p.room_name}` : ""}</p>
+                      <p className="text-[10px] text-[#8d86b8]">{formatDateTime(p.played_at)}</p>
                     </div>
                   </li>
                 ))}
@@ -143,27 +114,7 @@ export default function AdminCustomerDetailPage() {
           </div>
         </section>
 
-        <section className="panel">
-          <header className="px-5 pt-5"><h2 className="text-[0.95rem] font-bold text-white">Session history</h2><p className="mt-0.5 text-xs text-[#9a93c4]">Recent room visits</p></header>
-          <div className="p-4 pt-3">
-            {sessions.length === 0 ? (
-              <EmptyState icon="door" title="No sessions yet" text="Room visits show up here." />
-            ) : (
-              <ul className="scrollbar-thin max-h-[320px] space-y-1.5 overflow-y-auto pr-1">
-                {sessions.map((s) => (
-                  <li key={s.id} className="flex items-center gap-2.5 rounded-xl bg-black/20 px-3 py-2">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-violet-500/15 text-violet-300"><Icon name="door" size={14} /></span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-bold text-white">{s.room_name} <span className="font-normal text-[#9a93c4]">· {s.guest_count} guests</span></p>
-                      <p className="text-[10px] text-[#8d86b8]">{formatDateTime(s.started_at)}{s.ended_at ? ` – ${formatTimeOnly(s.ended_at)}` : " – ongoing"}</p>
-                    </div>
-                    <StatusBadge status={s.status === "active" ? "active" : "completed"} label={s.status === "active" ? "Active" : "Completed"} />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </section>
+        
 
         <section className="panel">
           <header className="px-5 pt-5"><h2 className="text-[0.95rem] font-bold text-white">Payments &amp; favorites</h2><p className="mt-0.5 text-xs text-[#9a93c4]">Completed payments and saved songs</p></header>
@@ -172,7 +123,7 @@ export default function AdminCustomerDetailPage() {
               <ul className="space-y-1.5">
                 {payments.slice(0, 6).map((p) => (
                   <li key={p.id} className="flex items-center justify-between gap-2 rounded-xl bg-black/20 px-3 py-2 text-xs">
-                    <span className="text-[#b6b0dc]">{formatDateTime(p.paid_at)} <span className="text-[#8d86b8]">· {p.room_name ?? "Reservation"} · {p.method}</span></span>
+                    <span className="text-[#b6b0dc]">{formatDateTime(p.paid_at)} <span className="text-[#8d86b8]">· {p.method}</span></span>
                     <span className="flex items-center gap-2"><span className="font-bold text-orange-300">{formatPeso(p.amount)}</span><StatusBadge status={p.status} /></span>
                   </li>
                 ))}

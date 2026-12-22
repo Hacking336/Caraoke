@@ -1,7 +1,7 @@
 import { requireUser } from "@/lib/auth";
 import { get, run } from "@/lib/db";
 import { ApiError, handleError, json, num, readJson } from "@/lib/http";
-import { getActiveSessionForUser, getSong, type QueueRow } from "@/lib/queue";
+import { getSong, type QueueRow } from "@/lib/queue";
 
 /** Playback heartbeat from the karaoke player so admin dashboards see the real position. */
 export async function POST(req: Request) {
@@ -11,9 +11,7 @@ export async function POST(req: Request) {
     const queueId = num(body.queueId, 0);
     const position = Math.max(0, num(body.position, 0));
     const state = body.state === "playing" ? "playing" : "paused";
-    const session = getActiveSessionForUser(user.id);
-    if (!session) throw new ApiError(409, "No active session.");
-    const entry = get<QueueRow>("SELECT * FROM song_queue WHERE id = ? AND session_id = ? AND status = 'playing'", queueId, session.id);
+    const entry = get<QueueRow>("SELECT * FROM song_queue WHERE id = ? AND user_id = ? AND status = 'playing'", queueId, user.id);
     if (!entry) throw new ApiError(404, "This song is no longer playing.");
     const song = getSong(entry.song_id);
     const duration = song?.duration_seconds ?? 0;

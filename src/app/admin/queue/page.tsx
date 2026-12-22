@@ -14,7 +14,7 @@ type PendingAction = "skip_current" | "remove" | "move_up" | "move_down" | "move
 
 export default function AdminQueuePage() {
   const [selected, setSelected] = useState<number | null>(null);
-  const url = `/api/admin/queue${selected ? `?sessionId=${selected}` : ""}`;
+  const url = `/api/admin/queue${selected ? `?userId=${selected}` : ""}`;
   const { data, error, loading, refresh } = usePoll<QueueAdminData>(url, 4000);
   const { toast } = useToast();
   const [confirm, setConfirm] = useState<null | { action: PendingAction; entryId: number; title: string }>(null);
@@ -22,8 +22,8 @@ export default function AdminQueuePage() {
   const [busyEntry, setBusyEntry] = useState<number | null>(null);
 
   useEffect(() => {
-    if (data?.session && selected !== data.session.id) setSelected(data.session.id);
-  }, [data?.session, selected]);
+    if (data?.user && selected !== data.user.id) setSelected(data.user.id);
+  }, [data?.user, selected]);
 
   const runAction = async (action: PendingAction, entryId: number, title: string, skipConfirm = false) => {
     if (!skipConfirm) {
@@ -57,7 +57,7 @@ export default function AdminQueuePage() {
     }
   };
 
-  const sessions = data?.sessions ?? [];
+  const sessions = data?.users ?? [];
   const current = data?.current ?? null;
   const pending = data?.pending ?? [];
 
@@ -79,7 +79,7 @@ export default function AdminQueuePage() {
       {sessions.length > 0 && (
         <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
           {sessions.map((s) => {
-            const active = data?.session?.id === s.id;
+            const active = data?.user?.id === s.id;
             return (
               <button
                 key={s.id}
@@ -89,10 +89,9 @@ export default function AdminQueuePage() {
                   active ? "border-violet-400/50 bg-violet-500/20 text-white" : "border-violet-400/10 bg-black/20 text-[#b6b0dc] hover:border-violet-400/30"
                 }`}
               >
-                <Icon name="door" size={15} className={active ? "text-pink-300" : "text-[#8d86b8]"} />
+                <Icon name="user" size={15} className={active ? "text-pink-300" : "text-[#8d86b8]"} />
                 <span>
-                  <span className="block text-xs font-bold">{s.roomName}</span>
-                  <span className="block text-[10px] opacity-75">{s.customerName} · {formatElapsed(s.startedAt)}</span>
+                  <span className="block text-xs font-bold">{s.name}</span>
                 </span>
               </button>
             );
@@ -106,19 +105,15 @@ export default function AdminQueuePage() {
         <ErrorBlock message={error} onRetry={() => refresh()} />
       ) : sessions.length === 0 ? (
         <div className="panel p-5">
-          <EmptyState icon="list" title="No active rooms right now" text="Queues appear here as soon as a customer checks in and adds songs.">
-            <Link href="/admin/rooms" className="btn btn-primary btn-sm"><Icon name="rooms" size={14} /> Manage rooms</Link>
-          </EmptyState>
+          <EmptyState icon="list" title="No active users right now" text="Queues appear here as soon as a customer adds songs." />
+
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-5">
           <section className="panel xl:col-span-3">
             <header className="flex flex-wrap items-center justify-between gap-2 px-5 pt-5">
               <div>
-                <h2 className="text-[0.95rem] font-bold text-white">{data?.session?.roomName} · Queue</h2>
-                <p className="mt-0.5 text-xs text-[#9a93c4]">
-                  Customer {data?.session?.customerName} · {data?.session?.guestCount} guests · session {data?.session ? formatElapsed(data.session.startedAt) : ""}
-                </p>
+                <h2 className="text-[0.95rem] font-bold text-white">{data?.user?.name} · Queue</h2>
               </div>
               <Badge tone="purple">{pending.length} waiting</Badge>
             </header>
@@ -169,7 +164,7 @@ export default function AdminQueuePage() {
             <header className="flex items-center justify-between px-5 pt-5">
               <div>
                 <h2 className="text-[0.95rem] font-bold text-white">Currently Playing</h2>
-                <p className="mt-0.5 text-xs text-[#9a93c4]">Live position from the room's karaoke player</p>
+                <p className="mt-0.5 text-xs text-[#9a93c4]">Live position from the karaoke player</p>
               </div>
             </header>
             <div className="p-5 pt-4">

@@ -50,46 +50,9 @@ export type PlayerQueueItem = {
   song: PlayerSong;
 };
 
-export type PlayerRoom = {
-  id: number;
-  name: string;
-  capacity: number;
-  hourly_rate: number;
-  status: string;
-  is_active: number;
-  description: string | null;
-};
-
-export type PlayerReservation = {
-  id: number;
-  room_id: number;
-  date: string;
-  start_time: string;
-  end_time: string;
-  guests: number;
-  status: string;
-  payment_status: string;
-  notes: string | null;
-};
-
-export type PlayerSession = {
-  id: number;
-  room_id: number;
-  customer_id: number;
-  reservation_id: number | null;
-  guest_count: number;
-  started_at: string;
-  ended_at: string | null;
-  planned_end_at: string | null;
-  status: string;
-};
-
 export type PlayerData = {
   serverNow: string;
   state: "active" | "reserved" | "none";
-  room: PlayerRoom | null;
-  reservation: PlayerReservation | null;
-  session: PlayerSession | null;
   current: PlayerCurrent | null;
   queue: PlayerQueueItem[];
   prefs?: { allow_customer_skip: boolean; auto_advance_queue: boolean; queue_max_per_session: number };

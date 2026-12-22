@@ -28,13 +28,13 @@ export function AuthShell({
 
         <div className="relative max-w-md">
           <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-violet-400/25 bg-violet-500/10 px-3 py-1 text-[0.7rem] font-semibold text-violet-200">
-            <span className="live-dot" /> 12 rooms · live queue · synchronized lyrics
+            <span className="live-dot" /> live queue · synchronized lyrics
           </p>
           <h2 className="text-4xl font-black leading-[1.08] tracking-tight text-white xl:text-[2.75rem]">
-            Where every room <span className="brand-text">finds its voice.</span>
+            Where every voice <span className="brand-text">finds its song.</span>
           </h2>
           <p className="mt-4 text-sm leading-relaxed text-[#b6b0dc]">
-            One platform for the front desk and the stage. Track rooms, bookings and revenue — then step up to the mic and follow the lyrics as they light up.
+            One platform for singers and the stage. Track active users, subscriptions and revenue — then step up to the mic and follow the lyrics as they light up.
           </p>
           <ul className="mt-7 space-y-3 text-sm text-[#d5d0f2]">
             <li className="flex items-start gap-3">
@@ -43,11 +43,11 @@ export function AuthShell({
             </li>
             <li className="flex items-start gap-3">
               <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-violet-500/15 text-violet-300"><Icon name="list" size={15} /></span>
-              <span><b className="text-white">Shared room queue</b> — requests appear on the customer screen and the admin dashboard at the same time.</span>
+              <span><b className="text-white">Personal song queue</b> — requests appear on your device and the admin dashboard at the same time.</span>
             </li>
             <li className="flex items-start gap-3">
               <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-orange-400/15 text-orange-300"><Icon name="chart" size={15} /></span>
-              <span><b className="text-white">Real business numbers</b> — revenue, room use, reservations and inventory from one database.</span>
+              <span><b className="text-white">Real business numbers</b> — revenue, active users, subscriptions and inventory from one database.</span>
             </li>
           </ul>
         </div>

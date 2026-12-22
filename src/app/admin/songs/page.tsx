@@ -593,7 +593,7 @@ export default function AdminSongsPage() {
           ) : requestsPoll.error && !requestsPoll.data ? (
             <div className="p-5"><ErrorBlock message={requestsPoll.error} onRetry={() => requestsPoll.refresh()} /></div>
           ) : requests.length === 0 ? (
-            <div className="p-5"><EmptyState icon="message" title="No song requests" text="Customers can request songs that are not in the library from their Room Info page." /></div>
+            <div className="p-5"><EmptyState icon="message" title="No song requests" text="Customers can request songs that are not in the library from their Song Requests page." /></div>
           ) : (
             <div className="table-wrap">
               <table className="data">

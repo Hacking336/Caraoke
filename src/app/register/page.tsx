@@ -12,7 +12,7 @@ export default async function RegisterPage() {
   return (
     <AuthShell
       title="Create your account"
-      subtitle="Register as a customer to reserve rooms, request songs and sing with synchronized lyrics."
+      subtitle="Register as a customer to request songs and sing with synchronized lyrics."
       footer={
         <p>
           Already have an account?{" "}

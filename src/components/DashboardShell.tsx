@@ -16,11 +16,11 @@ const ADMIN_NAV: NavItem[] = [
   { href: "/admin/now-playing", label: "Now Playing", icon: "music" },
   { href: "/admin/queue", label: "Song Queue", icon: "list" },
   { href: "/admin/songs", label: "Song Library", icon: "library" },
-  { href: "/admin/reservations", label: "Reservations", icon: "calendar" },
-  { href: "/admin/rooms", label: "Rooms", icon: "rooms" },
   { href: "/admin/customers", label: "Customers", icon: "users" },
+  { href: "/admin/requests", label: "Song Requests", icon: "message" },
   { href: "/admin/reports", label: "Reports", icon: "chart" },
   { href: "/admin/inventory", label: "Inventory", icon: "box" },
+  { href: "/admin/subscriptions", label: "Subscriptions and Payments", icon: "creditCard" },
   { href: "/admin/settings", label: "Settings", icon: "settings" },
   { href: "/admin/users", label: "Users", icon: "shield" },
 ];
@@ -29,12 +29,13 @@ const CUSTOMER_NAV: NavItem[] = [
   { href: "/dashboard", label: "Home", icon: "home" },
   { href: "/dashboard/sing", label: "Now Singing", icon: "mic" },
   { href: "/dashboard/search", label: "Search Songs", icon: "search" },
-  { href: "/dashboard/queue", label: "Song Queue", icon: "list" },
+  { href: "/dashboard/queue", label: "My Queue", icon: "list" },
   { href: "/dashboard/favorites", label: "Favorites", icon: "heart" },
   { href: "/dashboard/playlists", label: "My Playlist", icon: "playlist" },
   { href: "/dashboard/history", label: "History", icon: "history" },
-  { href: "/dashboard/room", label: "Room Info", icon: "door" },
+  { href: "/dashboard/requests", label: "Song Requests", icon: "message" },
   { href: "/dashboard/settings", label: "Settings", icon: "settings" },
+  { href: "/dashboard/profile", label: "My Profile", icon: "user" },
 ];
 
 export function DashboardShell({

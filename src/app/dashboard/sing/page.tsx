@@ -57,8 +57,8 @@ export default function NowSingingPage() {
           <section className="panel">
             <header className="flex flex-wrap items-center justify-between gap-2 px-5 pt-5">
               <div>
-                <h2 className="text-[0.95rem] font-bold text-white">Room queue</h2>
-                <p className="mt-0.5 text-xs text-[#9a93c4]">{data?.room ? data.room.name : "No room"} · updates live</p>
+                <h2 className="text-[0.95rem] font-bold text-white">My queue</h2>
+                <p className="mt-0.5 text-xs text-[#9a93c4]">updates live</p>
               </div>
               <Badge tone="purple">{queue.length} waiting</Badge>
             </header>

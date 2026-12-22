@@ -21,15 +21,13 @@ export async function GET(req: Request) {
     }
     const customers = all<{
       id: number; name: string; email: string; status: string; created_at: string; phone: string | null; tier: string | null;
-      sessions: number; spent: number; last_visit: string | null; favorites: number; reservations: number; active_room: string | null;
+      plays: number; spent: number; last_visit: string | null; favorites: number;
     }>(
       `SELECT u.id, u.name, u.email, u.status, u.created_at, cp.phone, cp.tier,
-              (SELECT COUNT(*) FROM karaoke_sessions ks WHERE ks.customer_id = u.id) AS sessions,
+              (SELECT COUNT(*) FROM play_history ph WHERE ph.user_id = u.id) AS plays,
               (SELECT COALESCE(SUM(p.amount), 0) FROM payments p WHERE p.customer_id = u.id AND p.status = 'completed') AS spent,
-              (SELECT MAX(ks.started_at) FROM karaoke_sessions ks WHERE ks.customer_id = u.id) AS last_visit,
-              (SELECT COUNT(*) FROM favorites f WHERE f.user_id = u.id) AS favorites,
-              (SELECT COUNT(*) FROM reservations r WHERE r.customer_id = u.id) AS reservations,
-              (SELECT rm.name FROM karaoke_sessions ks JOIN rooms rm ON rm.id = ks.room_id WHERE ks.customer_id = u.id AND ks.status = 'active' LIMIT 1) AS active_room
+              (SELECT MAX(ph.played_at) FROM play_history ph WHERE ph.user_id = u.id) AS last_visit,
+              (SELECT COUNT(*) FROM favorites f WHERE f.user_id = u.id) AS favorites
        FROM users u LEFT JOIN customer_profiles cp ON cp.user_id = u.id
        WHERE ${where.join(" AND ")}
        ORDER BY u.created_at DESC`,

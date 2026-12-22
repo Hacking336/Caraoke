@@ -100,7 +100,7 @@ export function SongItem({
           {favBusy ? <Spinner size={14} /> : <Icon name="heart" size={16} className={fav ? "fill-current" : ""} />}
         </button>
         {onSing && (
-          <button type="button" className="btn btn-pink btn-sm" onClick={() => onSing(song)} disabled={singBusy || inactive} title={inactive ? "This song is inactive" : "Add to your room queue"}>
+          <button type="button" className="btn btn-pink btn-sm" onClick={() => onSing(song)} disabled={singBusy || inactive} title={inactive ? "This song is inactive" : "Add to your queue"}>
             {singBusy ? <Spinner size={13} /> : <Icon name="mic" size={14} />} Sing
           </button>
         )}
@@ -131,11 +131,5 @@ export function useSing(onDone?: () => void) {
 }
 
 export function NoRoomNote() {
-  return (
-    <p className="flex flex-wrap items-center gap-1.5 text-xs text-[#9a93c4]">
-      <Icon name="info" size={14} className="text-violet-300" />
-      Singing adds the song to your room queue. No room yet?
-      <Link href="/dashboard/room" className="font-semibold text-violet-300 underline-offset-2 hover:underline">Start a session in Room Info</Link>
-    </p>
-  );
+  return null;
 }

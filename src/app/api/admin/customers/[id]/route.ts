@@ -20,39 +20,28 @@ export async function GET(_req: Request, ctx: Ctx) {
     if (!customer) throw new ApiError(404, "Customer not found.");
 
     const stats = {
-      sessions: get<{ c: number }>("SELECT COUNT(*) AS c FROM karaoke_sessions WHERE customer_id = ?", userId)?.c ?? 0,
-      spent: get<{ s: number | null }>("SELECT COALESCE(SUM(amount), 0) AS s FROM payments WHERE customer_id = ? AND status = 'completed'", userId)?.s ?? 0,
       plays: get<{ c: number }>("SELECT COUNT(*) AS c FROM play_history WHERE user_id = ?", userId)?.c ?? 0,
+      spent: get<{ s: number | null }>("SELECT COALESCE(SUM(amount), 0) AS s FROM payments WHERE customer_id = ? AND status = 'completed'", userId)?.s ?? 0,
       favorites: get<{ c: number }>("SELECT COUNT(*) AS c FROM favorites WHERE user_id = ?", userId)?.c ?? 0,
-      reservations: get<{ c: number }>("SELECT COUNT(*) AS c FROM reservations WHERE customer_id = ?", userId)?.c ?? 0,
+      queue: get<{ c: number }>("SELECT COUNT(*) AS c FROM song_queue WHERE user_id = ? AND status = 'pending'", userId)?.c ?? 0,
     };
 
-    const reservations = all<{ id: number; room_name: string; date: string; start_time: string; end_time: string; guests: number; status: string; payment_status: string }>(
-      `SELECT r.id, rm.name AS room_name, r.date, r.start_time, r.end_time, r.guests, r.status, r.payment_status
-       FROM reservations r JOIN rooms rm ON rm.id = r.room_id WHERE r.customer_id = ? ORDER BY r.date DESC, r.start_time DESC LIMIT 15`,
-      userId
-    );
-    const sessions = all<{ id: number; room_name: string; started_at: string; ended_at: string | null; guest_count: number; status: string }>(
-      `SELECT ks.id, rm.name AS room_name, ks.started_at, ks.ended_at, ks.guest_count, ks.status
-       FROM karaoke_sessions ks JOIN rooms rm ON rm.id = ks.room_id WHERE ks.customer_id = ? ORDER BY ks.started_at DESC LIMIT 12`,
-      userId
-    );
-    const plays = all<{ id: number; title: string; artist: string; played_at: string; room_name: string | null }>(
-      `SELECT ph.id, s.title, s.artist, ph.played_at, rm.name AS room_name
-       FROM play_history ph JOIN songs s ON s.id = ph.song_id LEFT JOIN rooms rm ON rm.id = ph.room_id
+    const plays = all<{ id: number; title: string; artist: string; played_at: string }>(
+      `SELECT ph.id, s.title, s.artist, ph.played_at
+       FROM play_history ph JOIN songs s ON s.id = ph.song_id
        WHERE ph.user_id = ? ORDER BY ph.played_at DESC LIMIT 20`,
       userId
     );
-    const payments = all<{ id: number; amount: number; method: string; status: string; paid_at: string; room_name: string | null }>(
-      `SELECT p.id, p.amount, p.method, p.status, p.paid_at, rm.name AS room_name
-       FROM payments p LEFT JOIN rooms rm ON rm.id = p.room_id WHERE p.customer_id = ? ORDER BY p.paid_at DESC LIMIT 12`,
+    const payments = all<{ id: number; amount: number; method: string; status: string; paid_at: string }>(
+      `SELECT p.id, p.amount, p.method, p.status, p.paid_at
+       FROM payments p WHERE p.customer_id = ? ORDER BY p.paid_at DESC LIMIT 12`,
       userId
     );
     const favorites = all<{ id: number; title: string; artist: string }>(
       "SELECT s.id, s.title, s.artist FROM favorites f JOIN songs s ON s.id = f.song_id WHERE f.user_id = ? ORDER BY f.created_at DESC",
       userId
     );
-    return json({ customer, stats, reservations, sessions, plays, payments, favorites });
+    return json({ customer, stats, plays, payments, favorites });
   } catch (err) {
     return handleError(err);
   }
