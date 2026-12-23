@@ -82,7 +82,7 @@ export function KaraokePlayer({
   const [micEffect, setMicEffect] = useState<"none" | "reverb" | "echo">("none");
   const [micError, setMicError] = useState<string | null>(null);
 
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioRef = useRef<HTMLVideoElement | null>(null);
   const shellRef = useRef<HTMLDivElement | null>(null);
   const lyricsScrollRef = useRef<HTMLDivElement | null>(null);
   const lineRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -104,6 +104,8 @@ export function KaraokePlayer({
   const micRef = useRef<MicChain | null>(null);
 
   const activeVariant: "instrumental" | "guide" = variantAudio === "guide" && guideAvailable ? "guide" : "instrumental";
+  const activeAudioUrl = activeVariant === "guide" && guideAvailable ? song?.guide_audio_url : song?.audio_url;
+  const isVideoSong = /\.mp4(\?|$)/i.test(activeAudioUrl ?? "") || /drive\.google\.com/.test(activeAudioUrl ?? "");
 
   const applyRate = useCallback(() => {
     const audio = audioRef.current;
@@ -111,7 +113,7 @@ export function KaraokePlayer({
     const rate = Math.min(2, Math.max(0.5, tempoRef.current * (keyRef.current !== 0 ? Math.pow(2, keyRef.current / 12) : 1)));
     try {
       audio.playbackRate = rate;
-      const a = audio as HTMLAudioElement & { preservesPitch?: boolean; webkitPreservesPitch?: boolean };
+      const a = audio as HTMLVideoElement & { preservesPitch?: boolean; webkitPreservesPitch?: boolean };
       a.preservesPitch = keyRef.current === 0;
       a.webkitPreservesPitch = keyRef.current === 0;
     } catch {
@@ -611,6 +613,7 @@ export function KaraokePlayer({
   const pct = Math.min(100, (clampedTime / maxDur) * 100);
   const lyricsAreaHeight = compact ? "h-44" : isFullscreen ? "h-[46vh] min-h-[220px]" : "h-[300px] sm:h-[340px]";
   const showIntro = lyricsLines.length > 0 && activeLine === -1;
+  const showVideo = isVideoSong && lyricsLines.length === 0;
   const audioBadge =
     song.audio_status === "demo" ? (
       <Badge tone="purple">Original demo track</Badge>
@@ -626,36 +629,6 @@ export function KaraokePlayer({
       data-fullscreen={isFullscreen ? "true" : undefined}
       className={`player-shell panel overflow-hidden ${isFullscreen ? "fixed inset-0 z-[150]" : ""} ${className}`}
     >
-      <audio
-        ref={audioRef}
-        preload="metadata"
-        onLoadedMetadata={handleLoadedMetadata}
-        onDurationChange={(e) => {
-          const d = e.currentTarget.duration;
-          if (Number.isFinite(d) && d > 0) setDuration(d);
-        }}
-        onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime || 0)}
-        onPlay={() => {
-          suppressPause.current = false;
-          completedRef.current = false;
-          setIsPlaying(true);
-          playbackWanted.current = true;
-          sendBeat("playing");
-        }}
-        onPause={() => {
-          if (suppressPause.current || completedRef.current) return;
-          setIsPlaying(false);
-          playbackWanted.current = false;
-          sendBeat("paused");
-        }}
-        onEnded={handleEnded}
-        onError={() => {
-          suppressPause.current = false;
-          setIsPlaying(false);
-          if (audioRef.current?.src) setAudioError("This audio file could not be loaded. Check the audio URL in the Song Library.");
-        }}
-      />
-
       <div className={`viewer-bg relative ${compact ? "p-4 sm:p-5" : "p-4 sm:p-6 lg:p-7"}`}>
         {/* Top row */}
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -675,6 +648,11 @@ export function KaraokePlayer({
             {lyricsLines.length > 0 && (
               <Badge tone="blue">
                 <Icon name="sparkles" size={12} /> Synchronized lyrics
+              </Badge>
+            )}
+            {showVideo && (
+              <Badge tone="blue">
+                <Icon name="sparkles" size={12} /> Lyrics in video
               </Badge>
             )}
             {audioBadge}
@@ -725,10 +703,45 @@ export function KaraokePlayer({
         ) : (
           <div
             ref={lyricsScrollRef}
-            className={`fade-y scrollbar-thin relative mt-4 overflow-y-auto rounded-2xl border border-white/5 bg-black/35 px-4 py-6 sm:px-8 ${lyricsAreaHeight}`}
+            className={
+              showVideo
+                ? `relative mt-4 overflow-hidden rounded-2xl border border-white/5 bg-black ${lyricsAreaHeight}`
+                : `fade-y scrollbar-thin relative mt-4 overflow-y-auto rounded-2xl border border-white/5 bg-black/35 px-4 py-6 sm:px-8 ${lyricsAreaHeight}`
+            }
             aria-live="off"
           >
-            {lyricsLines.length > 0 ? (
+            <video
+              ref={audioRef}
+              playsInline
+              preload="metadata"
+              className={showVideo ? "h-full w-full bg-black object-contain" : "hidden"}
+              onLoadedMetadata={handleLoadedMetadata}
+              onDurationChange={(e) => {
+                const d = e.currentTarget.duration;
+                if (Number.isFinite(d) && d > 0) setDuration(d);
+              }}
+              onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime || 0)}
+              onPlay={() => {
+                suppressPause.current = false;
+                completedRef.current = false;
+                setIsPlaying(true);
+                playbackWanted.current = true;
+                sendBeat("playing");
+              }}
+              onPause={() => {
+                if (suppressPause.current || completedRef.current) return;
+                setIsPlaying(false);
+                playbackWanted.current = false;
+                sendBeat("paused");
+              }}
+              onEnded={handleEnded}
+              onError={() => {
+                suppressPause.current = false;
+                setIsPlaying(false);
+                if (audioRef.current?.src) setAudioError("This audio file could not be loaded. Check the audio URL in the Song Library.");
+              }}
+            />
+            {showVideo ? null : lyricsLines.length > 0 ? (
               <div className="flex flex-col items-center gap-3.5 text-center">
                 {showIntro && (
                   <div className="mb-1 inline-flex items-center gap-2 rounded-full border border-violet-400/20 bg-violet-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-violet-200">
@@ -1016,7 +1029,9 @@ export function KaraokePlayer({
         {!compact && !isFullscreen && (
           <p className="mt-3 flex items-start gap-2 text-[11px] leading-relaxed text-[#8d86b8]">
             <Icon name="info" size={14} className="mt-0.5 shrink-0" />
-            Lyrics follow the real audio position ({cur.lyrics?.provider ?? "no timing data"}). When a song ends, play history is saved and the next song in the queue loads automatically.
+            {showVideo
+              ? "Lyrics are shown in the karaoke video. When a song ends, play history is saved and the next song in the queue loads automatically."
+              : `Lyrics follow the real audio position (${cur.lyrics?.provider ?? "no timing data"}). When a song ends, play history is saved and the next song in the queue loads automatically.`}
           </p>
         )}
       </div>
