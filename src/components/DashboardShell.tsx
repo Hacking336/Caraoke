@@ -49,6 +49,7 @@ export function DashboardShell({
 }) {
   const nav = variant === "admin" ? ADMIN_NAV : CUSTOMER_NAV;
   const pathname = usePathname();
+  const isStage = variant === "customer" && pathname.startsWith("/dashboard/sing");
   const router = useRouter();
   const { toast } = useToast();
   const [collapsed, setCollapsed] = useState(false);
@@ -101,13 +102,19 @@ export function DashboardShell({
   return (
     <div className="min-h-screen lg:flex">
       {mobileOpen && (
-        <div className="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm lg:hidden" onClick={() => setMobileOpen(false)} aria-hidden="true" />
+        <div className={`fixed inset-0 z-40 bg-black/70 backdrop-blur-sm ${isStage ? "" : "lg:hidden"}`} onClick={() => setMobileOpen(false)} aria-hidden="true" />
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-[268px] flex-col border-r border-violet-400/10 bg-[#090817]/95 backdrop-blur-xl transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
-          mobileOpen ? "translate-x-0" : "-translate-x-full"
-        } ${collapsed ? "lg:w-[78px]" : "lg:w-[258px]"}`}
+        className={
+          isStage
+            ? `fixed inset-y-0 left-0 z-50 flex w-[268px] flex-col border-r border-violet-400/10 bg-[#090817]/95 backdrop-blur-xl transition-transform duration-200 ${
+                mobileOpen ? "translate-x-0" : "-translate-x-full"
+              }`
+            : `fixed inset-y-0 left-0 z-50 flex w-[268px] flex-col border-r border-violet-400/10 bg-[#090817]/95 backdrop-blur-xl transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
+                mobileOpen ? "translate-x-0" : "-translate-x-full"
+              } ${collapsed ? "lg:w-[78px]" : "lg:w-[258px]"}`
+        }
       >
         <div className={`flex h-16 items-center gap-2.5 border-b border-violet-400/10 px-4 ${collapsed ? "lg:justify-center lg:px-2" : ""}`}>
           <BrandMark size={36} />
@@ -172,24 +179,33 @@ export function DashboardShell({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-violet-400/10 bg-[#070613]/80 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
-          <button type="button" className="icon-btn lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open menu">
-            <Icon name="menu" size={18} />
-          </button>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-bold text-white">{activeItem?.label ?? (variant === "admin" ? "Admin" : "Home")}</p>
-            <p className="truncate text-[0.68rem] text-[#8d86b8]">
-              {variant === "admin" ? "Caraoke business console" : "Sing. Connect. Shine."}
-            </p>
+        {isStage ? (
+          <div className="flex items-center gap-2 px-2 pt-2 sm:px-4">
+            <button type="button" className="icon-btn" onClick={() => setMobileOpen(true)} aria-label="Open menu" title="Open menu">
+              <Icon name="menu" size={18} />
+            </button>
+            <span className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-pink-300">Karaoke stage</span>
           </div>
-          <div className="hidden sm:block">
-            <LiveBadge />
-          </div>
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-pink-500 text-xs font-bold text-white sm:hidden">
-            {initials || "U"}
-          </span>
-        </header>
-        <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">{children}</main>
+        ) : (
+          <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-violet-400/10 bg-[#070613]/80 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
+            <button type="button" className="icon-btn lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open menu">
+              <Icon name="menu" size={18} />
+            </button>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-bold text-white">{activeItem?.label ?? (variant === "admin" ? "Admin" : "Home")}</p>
+              <p className="truncate text-[0.68rem] text-[#8d86b8]">
+                {variant === "admin" ? "Caraoke business console" : "Sing. Connect. Shine."}
+              </p>
+            </div>
+            <div className="hidden sm:block">
+              <LiveBadge />
+            </div>
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-pink-500 text-xs font-bold text-white sm:hidden">
+              {initials || "U"}
+            </span>
+          </header>
+        )}
+        <main className={isStage ? "min-w-0 flex-1 px-2 pb-3 pt-2 sm:px-4 sm:pb-4" : "min-w-0 flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8"}>{children}</main>
       </div>
     </div>
   );
