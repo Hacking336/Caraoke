@@ -56,7 +56,6 @@ export function AuthShell({
           {[30, 55, 42, 70, 90, 60, 80, 48, 64, 36, 76, 52, 86, 44, 68, 58, 92, 40, 74, 50].map((h, i) => (
             <span key={i} className="w-1.5 rounded-full bg-gradient-to-t from-violet-500/70 to-pink-400/80" style={{ height: `${h * 0.6}px` }} />
           ))}
-          <span className="ml-3 text-[0.68rem] font-medium uppercase tracking-[0.2em] text-[#8d86b8]">Original demo sessions included</span>
         </div>
       </aside>
 

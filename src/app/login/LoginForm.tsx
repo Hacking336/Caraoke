@@ -7,11 +7,6 @@ import { Icon } from "@/components/Icon";
 import { Spinner } from "@/components/ui";
 import { api, errorMessage } from "@/lib/client";
 
-const DEMO_ACCOUNTS = [
-  { role: "Admin demo", email: "admin@caraoke.ph", password: "Admin123!", tone: "border-violet-400/30 bg-violet-500/10 text-violet-200" },
-  { role: "Customer demo", email: "maria@caraoke.ph", password: "Customer123!", tone: "border-pink-400/30 bg-pink-500/10 text-pink-200" },
-];
-
 export function LoginForm() {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -81,30 +76,6 @@ export function LoginForm() {
         {busy ? <Spinner size={16} /> : <Icon name="lock" size={16} />}
         {busy ? "Signing in…" : "Sign in"}
       </button>
-
-      <div className="divider pt-4">
-        <p className="mb-2 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-[#8d86b8]">Demo accounts (sample data)</p>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {DEMO_ACCOUNTS.map((acc) => (
-            <button
-              key={acc.email}
-              type="button"
-              onClick={() => {
-                setEmail(acc.email);
-                setPassword(acc.password);
-                setError(null);
-              }}
-              className={`rounded-xl border px-3 py-2.5 text-left transition hover:brightness-125 ${acc.tone}`}
-            >
-              <span className="block text-xs font-bold">{acc.role}</span>
-              <span className="mt-0.5 block truncate text-[0.68rem] opacity-80">{acc.email}</span>
-            </button>
-          ))}
-        </div>
-        <p className="mt-2 text-[0.68rem] leading-relaxed text-[#8d86b8]">
-          Click a card to fill the form. Admin password: Admin123! · Customer password: Customer123!
-        </p>
-      </div>
     </form>
   );
 }
