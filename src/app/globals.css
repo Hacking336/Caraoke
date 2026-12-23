@@ -453,6 +453,120 @@ input[type="range"].slider.slim {
   }
 }
 
+/* ---------- Karaoke stage ---------- */
+.stage-shell {
+  position: relative;
+  background: linear-gradient(180deg, rgba(27, 23, 58, 0.9), rgba(10, 8, 24, 0.96));
+  border: 1px solid rgba(148, 130, 255, 0.14);
+  border-radius: 1.5rem;
+  box-shadow: 0 26px 60px -30px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+.stage-inner {
+  padding: 0.65rem 0.65rem 0.9rem;
+  max-width: 1720px;
+}
+@media (min-width: 640px) {
+  .stage-inner {
+    padding: 1rem 1.25rem 1.25rem;
+  }
+}
+@media (min-width: 1280px) {
+  .stage-inner {
+    padding: 1.15rem 1.75rem 1.5rem;
+  }
+}
+.player-shell[data-fullscreen="true"] .stage-inner,
+.player-shell:fullscreen .stage-inner {
+  padding: 0.65rem 1rem 1rem;
+  max-width: none;
+}
+
+/* Big 16:9 karaoke screen: full content width, capped by viewport height */
+.stage-screen {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 78vh;
+  margin-left: auto;
+  margin-right: auto;
+}
+@supports (height: 100dvh) {
+  .stage-screen {
+    max-height: 78dvh;
+  }
+}
+
+/* Desktop and tablet: the controls sit over the lower edge of the screen,
+   so the video stays big and the whole player fits the window. */
+@media (min-width: 768px) and (min-height: 620px) {
+  .stage-screen {
+    max-height: min(78vh, calc(100vh - 215px));
+  }
+  .stage-dock {
+    position: absolute;
+    left: 1.25rem;
+    right: 1.25rem;
+    bottom: 0.35rem;
+    z-index: 5;
+    box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.9);
+  }
+  .stage-lyrics {
+    padding-bottom: 7.5rem;
+  }
+}
+@supports (height: 100dvh) {
+  @media (min-width: 768px) and (min-height: 620px) {
+    .stage-screen {
+      max-height: min(78dvh, calc(100dvh - 215px));
+    }
+  }
+}
+@media (min-width: 1280px) {
+  .stage-dock {
+    left: 1.75rem;
+    right: 1.75rem;
+  }
+  .stage-inner {
+    padding-bottom: 0.85rem;
+  }
+}
+.player-shell[data-fullscreen="true"] .stage-screen,
+.player-shell:fullscreen .stage-screen {
+  max-height: min(78vh, calc(100vh - 150px));
+}
+@supports (height: 100dvh) {
+  .player-shell[data-fullscreen="true"] .stage-screen,
+  .player-shell:fullscreen .stage-screen {
+    max-height: min(78dvh, calc(100dvh - 150px));
+  }
+}
+.player-shell[data-fullscreen="true"] .stage-dock,
+.player-shell:fullscreen .stage-dock {
+  left: 1rem;
+  right: 1rem;
+  bottom: 0.75rem;
+}
+.stage-lyrics {
+  display: flex;
+  flex-direction: column;
+}
+.stage-lyrics > div {
+  margin-top: auto;
+  margin-bottom: auto;
+  width: 100%;
+}
+.lyric-stage-active {
+  font-size: clamp(1.55rem, 4.2vw, 4.25rem);
+  line-height: 1.12;
+}
+.lyric-stage-next {
+  font-size: clamp(1rem, 2.1vw, 2.1rem);
+  line-height: 1.3;
+}
+.stage-dock {
+  backdrop-filter: blur(10px);
+}
+
+
 .player-shell:fullscreen,
 .player-shell[data-fullscreen="true"] {
   border-radius: 0;
@@ -460,7 +574,7 @@ input[type="range"].slider.slim {
   height: 100vh;
   max-height: 100vh;
   overflow-y: auto;
-  padding: 1.25rem 1.5rem 1.5rem;
+  padding: 0;
   background:
     radial-gradient(900px 500px at 15% 0%, rgba(168, 85, 247, 0.22), transparent 60%),
     radial-gradient(800px 500px at 90% 100%, rgba(236, 72, 153, 0.16), transparent 60%),

@@ -75,6 +75,7 @@ export function KaraokePlayer({
   const [audioError, setAudioError] = useState<string | null>(null);
   const [confirmSkip, setConfirmSkip] = useState(false);
   const [skipping, setSkipping] = useState(false);
+  const [showMore, setShowMore] = useState(false);
 
   const [micBusy, setMicBusy] = useState(false);
   const [micOn, setMicOn] = useState(false);
@@ -611,9 +612,16 @@ export function KaraokePlayer({
   const maxDur = Math.max(0.1, duration || song.duration_seconds || 1);
   const clampedTime = Math.min(currentTime, maxDur);
   const pct = Math.min(100, (clampedTime / maxDur) * 100);
-  const lyricsAreaHeight = compact ? "h-44" : isFullscreen ? "h-[46vh] min-h-[220px]" : "h-[300px] sm:h-[340px]";
   const showIntro = lyricsLines.length > 0 && activeLine === -1;
   const showVideo = isVideoSong && lyricsLines.length === 0;
+  const eqMarkup = (
+    <span className={`eq mr-1 ${isPlaying ? "" : "paused"}`}>
+      <span />
+      <span />
+      <span />
+      <span />
+    </span>
+  );
   const audioBadge =
     song.audio_status === "demo" ? (
       <Badge tone="purple">Original demo track</Badge>
@@ -627,19 +635,16 @@ export function KaraokePlayer({
     <div
       ref={shellRef}
       data-fullscreen={isFullscreen ? "true" : undefined}
-      className={`player-shell panel overflow-hidden ${isFullscreen ? "fixed inset-0 z-[150]" : ""} ${className}`}
+      className={`player-shell overflow-hidden ${compact ? "panel" : "stage-shell"} ${isFullscreen ? "fixed inset-0 z-[150]" : ""} ${className}`}
     >
-      <div className={`viewer-bg relative ${compact ? "p-4 sm:p-5" : "p-4 sm:p-6 lg:p-7"}`}>
+      <div className={`viewer-bg relative ${compact ? "p-4 sm:p-5" : "stage-inner mx-auto w-full"}`}>
+        {compact ? (
+        <>
         {/* Top row */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone="pink">
-              <span className={`eq mr-1 ${isPlaying ? "" : "paused"}`}>
-                <span />
-                <span />
-                <span />
-                <span />
-              </span>
+              {eqMarkup}
               {isPlaying ? "Now singing" : "Ready to sing"}
             </Badge>
             <span className="badge badge-purple">
@@ -677,6 +682,48 @@ export function KaraokePlayer({
             </p>
           </div>
         </div>
+        </>
+        ) : (
+        <div className="flex flex-wrap items-center gap-3 sm:flex-nowrap sm:gap-4">
+          <Artwork song={song} size={48} rounded="rounded-xl" glow className="sm:hidden" />
+          <Artwork song={song} size={64} rounded="rounded-2xl" glow className="hidden sm:block" />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Badge tone="pink">
+                {eqMarkup}
+                {isPlaying ? "Now singing" : "Ready to sing"}
+              </Badge>
+              {showVideo && (
+                <Badge tone="blue">
+                  <Icon name="sparkles" size={12} /> Lyrics in video
+                </Badge>
+              )}
+              {!showVideo && lyricsLines.length > 0 && (
+                <Badge tone="blue">
+                  <Icon name="sparkles" size={12} /> Synchronized lyrics
+                </Badge>
+              )}
+              {audioBadge}
+            </div>
+            <h2 className="mt-0.5 truncate text-lg font-black tracking-tight text-white sm:text-xl lg:text-2xl">{song.title}</h2>
+            <p className="truncate text-xs font-semibold text-pink-200 sm:text-sm lg:text-base">{song.artist}</p>
+          </div>
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <Link href="/dashboard" className="btn btn-ghost btn-sm" title="Minimize player" aria-label="Minimize player">
+              <Icon name="chevronDown" size={15} /> <span className="hidden sm:inline">Minimize</span>
+            </Link>
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={toggleFullscreen}
+              title={isFullscreen ? "Exit full-screen" : "Full-screen karaoke mode"}
+              aria-label={isFullscreen ? "Exit full-screen" : "Full-screen karaoke mode"}
+            >
+              <Icon name={isFullscreen ? "shrink" : "fullscreen"} size={16} />
+            </button>
+          </div>
+        </div>
+        )}
 
         {!hasAudio ? (
           <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-amber-400/25 bg-amber-400/[0.06] px-4 py-4 sm:flex-row sm:items-center">
@@ -705,8 +752,8 @@ export function KaraokePlayer({
             ref={lyricsScrollRef}
             className={
               showVideo
-                ? `relative mt-4 overflow-hidden rounded-2xl border border-white/5 bg-black ${lyricsAreaHeight}`
-                : `fade-y scrollbar-thin relative mt-4 overflow-y-auto rounded-2xl border border-white/5 bg-black/35 px-4 py-6 sm:px-8 ${lyricsAreaHeight}`
+                ? `relative overflow-hidden rounded-2xl border border-white/5 bg-black ${compact ? "mt-4 h-44" : "stage-screen mt-3"}`
+                : `fade-y scrollbar-thin relative overflow-y-auto rounded-2xl border border-white/5 bg-black/40 ${compact ? "mt-4 h-44 px-4 py-6 sm:px-8" : "stage-screen stage-lyrics mt-3 px-4 py-6 sm:px-10"}`
             }
             aria-live="off"
           >
@@ -757,25 +804,21 @@ export function KaraokePlayer({
                 {lyricsLines.map((line, i) => {
                   const isActive = i === activeLine;
                   const isPast = i < activeLine;
-                  const sizeClass = isActive
-                    ? compact
+                  const sizeClass = compact
+                    ? isActive
                       ? "text-lg sm:text-xl"
-                      : isFullscreen
-                        ? "text-2xl leading-snug sm:text-3xl lg:text-[2.5rem] lg:leading-tight"
-                        : "text-xl leading-snug sm:text-2xl lg:text-[2rem] lg:leading-tight"
-                    : compact
-                      ? "text-sm"
-                      : isFullscreen
-                        ? "text-base sm:text-xl"
-                        : "text-sm sm:text-base";
+                      : "text-sm"
+                    : isActive
+                      ? "lyric-stage-active"
+                      : "lyric-stage-next";
                   return (
                     <div
                       key={`${cur.queueId}-${i}`}
                       ref={(el) => {
                         lineRefs.current[i] = el;
                       }}
-                      className={`lyric-line max-w-3xl ${isActive ? "lyric-active font-extrabold" : "font-semibold"} ${sizeClass} ${
-                        isActive ? "" : isPast ? "text-white/20" : "text-white/45"
+                      className={`lyric-line max-w-3xl lg:max-w-5xl ${isActive ? "lyric-active font-extrabold" : "font-semibold"} ${sizeClass} ${
+                        isActive ? "" : isPast ? "text-white/20" : compact ? "text-white/45" : "text-white/65"
                       }`}
                     >
                       {isActive ? (
@@ -833,6 +876,8 @@ export function KaraokePlayer({
           </p>
         )}
 
+        {compact && (
+        <>
         {/* Progress */}
         <div className="mt-5 flex items-center gap-3">
           <span className="w-9 shrink-0 text-right text-[11px] font-bold tabular-nums text-white/80">{formatClock(clampedTime)}</span>
@@ -1025,8 +1070,210 @@ export function KaraokePlayer({
             </p>
           </div>
         </div>
+        </>
+        )}
 
-        {!compact && !isFullscreen && (
+        {!compact && (
+          <div className="stage-dock mt-3 flex flex-col gap-2 rounded-2xl border border-violet-400/12 bg-black/40 px-3 py-2.5 sm:px-4">
+            {/* Progress */}
+            <div className="flex items-center gap-3">
+              <span className="w-10 shrink-0 text-right text-[11px] font-bold tabular-nums text-white/85">{formatClock(clampedTime)}</span>
+              <input
+                type="range"
+                className="slider flex-1"
+                min={0}
+                max={maxDur}
+                step={0.1}
+                value={clampedTime}
+                onChange={(e) => onSeek(Number(e.target.value))}
+                style={{ "--fill": `${pct}%` } as CSSProperties}
+                disabled={!hasAudio}
+                aria-label="Song progress"
+              />
+              <span className="w-10 shrink-0 text-[11px] font-bold tabular-nums text-white/60">{formatClock(maxDur)}</span>
+            </div>
+
+            {/* Transport and live controls */}
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 lg:justify-between">
+              <div className="flex items-center gap-2">
+                <button type="button" className="icon-btn" onClick={restartSong} disabled={!hasAudio} title="Restart song" aria-label="Previous: restart song">
+                  <Icon name="prev" size={16} />
+                </button>
+                <button
+                  type="button"
+                  onClick={togglePlay}
+                  disabled={!hasAudio}
+                  className="flex h-12 w-12 items-center justify-center rounded-full text-white transition hover:brightness-110 active:scale-95 disabled:opacity-40 disabled:shadow-none"
+                  style={{ background: "linear-gradient(135deg,#ec4899,#8b5cf6)", boxShadow: "0 10px 28px -10px rgba(236,72,153,.95)" }}
+                  aria-label={isPlaying ? "Pause" : "Play"}
+                  title={hasAudio ? (isPlaying ? "Pause" : "Play") : "No licensed audio for this song"}
+                >
+                  {isPlaying ? <Icon name="pause" size={20} /> : <Icon name="play" size={20} />}
+                </button>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  onClick={() => setConfirmSkip(true)}
+                  disabled={!canSkip}
+                  title={canSkip ? "Next: skip this song" : "Skipping is disabled by the administrator"}
+                  aria-label="Next song"
+                >
+                  <Icon name="next" size={16} />
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
+                {guideAvailable && (
+                  <div className="flex rounded-xl border border-violet-400/15 bg-black/25 p-1" role="group" aria-label="Audio version">
+                    <button
+                      type="button"
+                      onClick={() => switchVariant("instrumental")}
+                      className={`rounded-lg px-2 py-0.5 text-[11px] font-bold transition ${activeVariant === "instrumental" ? "bg-violet-500/30 text-white" : "text-[#a79fd0] hover:text-white"}`}
+                    >
+                      Instrumental
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => switchVariant("guide")}
+                      className={`rounded-lg px-2 py-0.5 text-[11px] font-bold transition ${activeVariant === "guide" ? "bg-pink-500/30 text-white" : "text-[#a79fd0] hover:text-white"}`}
+                    >
+                      Guide melody
+                    </button>
+                  </div>
+                )}
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    onClick={() => setAudioMuted((m) => !m)}
+                    title={audioMuted ? "Unmute music" : "Mute music"}
+                    aria-label={audioMuted ? "Unmute music" : "Mute music"}
+                  >
+                    <Icon name={audioMuted || volume === 0 ? "volumeX" : "volume"} size={16} />
+                  </button>
+                  <input
+                    type="range"
+                    className="slider slim w-16 sm:w-24"
+                    min={0}
+                    max={1}
+                    step={0.01}
+                    value={audioMuted ? 0 : volume}
+                    onChange={(e) => {
+                      setVolume(Number(e.target.value));
+                      setAudioMuted(false);
+                    }}
+                    style={{ "--fill": `${(audioMuted ? 0 : volume) * 100}%` } as CSSProperties}
+                    aria-label="Music volume"
+                  />
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  {!micOn ? (
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={enableMic} disabled={micBusy} title="Enable microphone">
+                      {micBusy ? <Spinner size={14} /> : <Icon name="mic" size={14} />}
+                      {micBusy ? "Mic…" : "Mic"}
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        className={`btn btn-sm ${micMuted ? "btn-danger" : "btn-success"}`}
+                        onClick={() => setMicMuted((m) => !m)}
+                        title={micMuted ? "Unmute microphone" : "Mute microphone"}
+                      >
+                        <Icon name={micMuted ? "micOff" : "mic"} size={14} /> {micMuted ? "Mic off" : "Mic on"}
+                      </button>
+                      <div className="relative h-1.5 w-12 overflow-hidden rounded-full bg-white/10" title="Microphone input level">
+                        <div
+                          ref={meterRef}
+                          className="h-full w-full origin-left rounded-full"
+                          style={{ transform: "scaleX(0.02)", background: "linear-gradient(90deg,#34d399,#a855f7,#f472b6)", transition: "transform 80ms linear" }}
+                        />
+                      </div>
+                      <button type="button" className="icon-btn h-8 w-8" onClick={disableMic} title="Turn off microphone" aria-label="Turn off microphone">
+                        <Icon name="x" size={13} />
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1" role="group" aria-label="Key adjustment">
+                  <button type="button" className="icon-btn" onClick={() => setKeyShift((k) => Math.max(-6, k - 1))} disabled={keyShift <= -6} aria-label="Lower key" title="Lower key">
+                    <Icon name="chevronLeft" size={14} />
+                  </button>
+                  <span className="min-w-[4.4rem] text-center text-[11px] font-bold text-white" title="Key shift">
+                    Key <span className="text-pink-200">{keyShift > 0 ? `+${keyShift}` : keyShift}</span>
+                  </span>
+                  <button type="button" className="icon-btn" onClick={() => setKeyShift((k) => Math.min(6, k + 1))} disabled={keyShift >= 6} aria-label="Raise key" title="Raise key">
+                    <Icon name="chevronRight" size={14} />
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-1" role="group" aria-label="Tempo adjustment">
+                  <button type="button" className="icon-btn" onClick={() => setTempo((t) => Math.max(0.75, Number((t - 0.05).toFixed(2))))} disabled={tempo <= 0.75} aria-label="Slow down" title="Slow down">
+                    <Icon name="chevronLeft" size={14} />
+                  </button>
+                  <span className="min-w-[4.4rem] text-center text-[11px] font-bold text-white" title="Playback speed">
+                    Tempo <span className="text-violet-200">{tempo.toFixed(2)}×</span>
+                  </span>
+                  <button type="button" className="icon-btn" onClick={() => setTempo((t) => Math.min(1.25, Number((t + 0.05).toFixed(2))))} disabled={tempo >= 1.25} aria-label="Speed up" title="Speed up">
+                    <Icon name="chevronRight" size={14} />
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  className={`btn btn-sm ${showMore ? "btn-primary" : "btn-ghost"}`}
+                  onClick={() => setShowMore((s) => !s)}
+                  aria-expanded={showMore}
+                  aria-controls="stage-more-controls"
+                  title="Voice effects and reset"
+                >
+                  <Icon name="sliders" size={14} /> <span className="hidden sm:inline">More</span>
+                </button>
+              </div>
+            </div>
+
+            {showMore && (
+              <div id="stage-more-controls" className="flex flex-wrap items-center gap-2 rounded-xl border border-violet-400/10 bg-white/[0.03] px-3 py-2">
+                {micOn ? (
+                  <>
+                    <span className="text-[11px] text-[#8d86b8]">Voice effect:</span>
+                    {(["none", "reverb", "echo"] as const).map((fx) => (
+                      <button key={fx} type="button" onClick={() => setMicEffect(fx)} className={`btn btn-sm ${micEffect === fx ? "btn-primary" : "btn-outline"}`}>
+                        {fx === "none" ? "Dry" : fx === "reverb" ? "Reverb" : "Echo"}
+                      </button>
+                    ))}
+                  </>
+                ) : (
+                  <span className="text-[11px] text-[#8d86b8]">Enable the microphone to use voice effects.</span>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm ml-auto"
+                  onClick={() => {
+                    setKeyShift(0);
+                    setTempo(1);
+                  }}
+                >
+                  Reset key &amp; tempo
+                </button>
+                <p className="w-full text-[10px] leading-relaxed text-[#8d86b8]">
+                  Tempo keeps the pitch on all tracks. Key shift changes pitch and playback speed. Mic audio is not recorded or uploaded.
+                </p>
+              </div>
+            )}
+
+            {micError && (
+              <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-amber-200" role="status">
+                <Icon name="alert" size={13} className="mt-0.5 shrink-0" /> {micError}
+              </p>
+            )}
+          </div>
+        )}
+
+        {compact && (
           <p className="mt-3 flex items-start gap-2 text-[11px] leading-relaxed text-[#8d86b8]">
             <Icon name="info" size={14} className="mt-0.5 shrink-0" />
             {showVideo
