@@ -34,7 +34,7 @@ export async function GET(req: Request) {
     }
     const orderBy =
       sort === "popular"
-        ? "play_count DESC, s.is_demo DESC, s.title ASC"
+        ? "play_count DESC, s.title ASC"
         : sort === "newest"
           ? "s.created_at DESC, s.id DESC"
           : "s.title ASC";
@@ -46,7 +46,7 @@ export async function GET(req: Request) {
     );
 
     const popular = all<Record<string, unknown>>(
-      `SELECT ${SELECT_COLS} FROM songs s WHERE s.is_active = 1 ORDER BY play_count DESC, s.is_demo DESC, s.title ASC LIMIT 6`,
+      `SELECT ${SELECT_COLS} FROM songs s WHERE s.is_active = 1 ORDER BY play_count DESC, s.title ASC LIMIT 6`,
       user.id
     );
     const recent = all<Record<string, unknown>>(
@@ -54,7 +54,7 @@ export async function GET(req: Request) {
       user.id
     );
 
-    // Recommended: based on the genres this customer sings most, else playable demo tracks.
+    // Recommended: based on the genres this customer sings most.
     const topGenreRow = get<{ genre: string }>(
       `SELECT s.genre AS genre, COUNT(*) AS c
        FROM (SELECT song_id FROM favorites WHERE user_id = ? UNION ALL SELECT song_id FROM play_history WHERE user_id = ?) x
@@ -65,7 +65,7 @@ export async function GET(req: Request) {
     let recommended: Record<string, unknown>[] = [];
     if (topGenreRow) {
       recommended = all<Record<string, unknown>>(
-        `SELECT ${SELECT_COLS} FROM songs s WHERE s.is_active = 1 AND s.genre = ? ORDER BY s.is_demo DESC, play_count DESC LIMIT 6`,
+        `SELECT ${SELECT_COLS} FROM songs s WHERE s.is_active = 1 AND s.genre = ? ORDER BY play_count DESC LIMIT 6`,
         user.id,
         topGenreRow.genre
       );

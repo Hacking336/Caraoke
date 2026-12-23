@@ -58,7 +58,7 @@ export function ActivityList({ items }: { items: ActivityItem[] }) {
               <p className="text-[0.82rem] leading-snug text-[#e4e0f7]">{a.message}</p>
               <p className="mt-0.5 text-[11px] text-[#8d86b8]">
                 {relativeTime(a.created_at)}
-                {a.is_demo ? " · sample" : ""}
+                "
               </p>
             </div>
           </li>

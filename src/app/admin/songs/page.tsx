@@ -254,10 +254,10 @@ function SongFormModal({
           )}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Song title">
-              <input className="input" value={form.title} onChange={set("title")} placeholder="e.g. Lilac Lanterns" required />
+              <input className="input" value={form.title} onChange={set("title")} placeholder="e.g. Song title" required />
             </Field>
             <Field label="Artist">
-              <input className="input" value={form.artist} onChange={set("artist")} placeholder="e.g. The Caraoke Demo Ensemble" required />
+              <input className="input" value={form.artist} onChange={set("artist")} placeholder="e.g. Artist name" required />
             </Field>
             <Field label="Album (optional)">
               <input className="input" value={form.album} onChange={set("album")} placeholder="Album name" />
@@ -274,7 +274,7 @@ function SongFormModal({
                 </select>
               </Field>
             </div>
-            <Field label="Duration (seconds)" hint={`Shown as ${formatClock(Number(form.duration_seconds) || 0)}. For demo audio, match the real file length.`}>
+            <Field label="Duration (seconds)" hint={`Shown as ${formatClock(Number(form.duration_seconds) || 0)}. Match the actual audio file length.`}>
               <input className="input" type="number" min={5} max={3600} value={form.duration_seconds} onChange={set("duration_seconds")} required />
             </Field>
             <Field label="Album artwork URL (optional)" hint="Or upload an image file below (PNG, JPG, WEBP, GIF under 2 MB).">
@@ -307,7 +307,7 @@ function SongFormModal({
             <div>
               <h3 className="text-sm font-bold text-white">Karaoke audio</h3>
               <p className="mt-0.5 text-[11px] leading-relaxed text-[#8d86b8]">
-                Use original demo recordings, your own licensed karaoke files, or URLs from an authorized karaoke content provider. Songs marked “unavailable” stay in the library as metadata only and never pretend to play.
+                Use your own licensed karaoke files, or URLs from an authorized karaoke content provider. Songs marked “unavailable” stay in the library as metadata only and never pretend to play.
               </p>
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -321,7 +321,7 @@ function SongFormModal({
               <Field label="Audio source / license note">
                 <input className="input" value={form.audio_source} onChange={set("audio_source")} placeholder="e.g. Licensed from provider X, license #123" />
               </Field>
-              <Field label="Karaoke audio URL" hint="Example demo files: /audio/lilac-lanterns.wav, /audio/neon-harbor.wav, /audio/paper-moon-parade.wav, /audio/midnight-jeepney.wav, /audio/tahan-na-umaga-na.wav, /audio/harbor-lights-instrumental.wav">
+              <Field label="Karaoke audio URL" hint="Path to audio file (MP3, M4A, WAV). Leave empty for unavailable status.">
                 <input className="input" value={form.audio_url} onChange={set("audio_url")} placeholder="/audio/… or https://…" />
               </Field>
               <Field label="Guide melody URL (optional)" hint="A second version with a guide vocal or melody. Shown as an audio option in the player.">
@@ -338,7 +338,7 @@ function SongFormModal({
               </p>
             </div>
             <Field label="Lyrics source / rights note">
-              <input className="input" value={form.lyrics_source} onChange={set("lyrics_source")} placeholder="e.g. Original demo lyrics (Caraoke), or licensed lyric provider" />
+              <input className="input" value={form.lyrics_source} onChange={set("lyrics_source")} placeholder="e.g. Licensed lyric provider" />
             </Field>
             <div>
               <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">

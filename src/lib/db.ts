@@ -4,6 +4,30 @@ import fs from "node:fs";
 import { SCHEMA_SQL } from "./schema";
 import { seedDatabase } from "./seed";
 
+function cleanupDemoSongs(db: DatabaseSync): void {
+  // Remove songs identified as demo or seed data from existing databases.
+  // Only removes songs marked is_demo = 1 or with known seed audio_source values.
+  const demoSongIds = db.prepare(
+    "SELECT id FROM songs WHERE is_demo = 1 OR audio_source IN ('Original demo recording (Caraoke)', 'Awaiting licensed karaoke audio')"
+  ).all() as { id: number }[];
+  if (demoSongIds.length === 0) return;
+  const ids = demoSongIds.map((r) => r.id);
+  const placeholders = ids.map(() => "?").join(",");
+  db.exec("BEGIN");
+  try {
+    db.prepare(`DELETE FROM play_history WHERE song_id IN (${placeholders})`).run(...ids);
+    db.prepare(`DELETE FROM song_queue WHERE song_id IN (${placeholders})`).run(...ids);
+    db.prepare(`DELETE FROM favorites WHERE song_id IN (${placeholders})`).run(...ids);
+    db.prepare(`DELETE FROM playlist_songs WHERE song_id IN (${placeholders})`).run(...ids);
+    db.prepare(`DELETE FROM song_lyrics WHERE song_id IN (${placeholders})`).run(...ids);
+    db.prepare(`DELETE FROM songs WHERE id IN (${placeholders})`).run(...ids);
+    db.exec("COMMIT");
+  } catch (err) {
+    db.exec("ROLLBACK");
+    throw err;
+  }
+}
+
 const globalStore = globalThis as unknown as { __caraokeDb?: DatabaseSync };
 
 export function getDb(): DatabaseSync {
@@ -16,6 +40,7 @@ export function getDb(): DatabaseSync {
     db.exec("PRAGMA busy_timeout = 5000;");
     db.exec(SCHEMA_SQL);
     globalStore.__caraokeDb = db;
+    cleanupDemoSongs(db);
     seedDatabase(db);
   }
   return globalStore.__caraokeDb;
