@@ -1,5 +1,5 @@
 import { requireAdmin } from "@/lib/auth";
-import { get, run, SONG_COLUMNS, transaction } from "@/lib/db";
+import { get, run, SONG_COLUMNS } from "@/lib/db";
 import { ApiError, handleError, json, num, readJson, str } from "@/lib/http";
 import { logActivity } from "@/lib/activity";
 import type { SongRow } from "@/lib/queue";
@@ -11,9 +11,9 @@ export async function GET(_req: Request, ctx: Ctx) {
   try {
     await requireAdmin();
     const { id } = await ctx.params;
-    const song = get<SongRow>(`SELECT ${SONG_COLUMNS} FROM songs s WHERE s.id = ?`, Number(id));
+    const song = await get<SongRow>(`SELECT ${SONG_COLUMNS} FROM songs s WHERE s.id = ?`, Number(id));
     if (!song) throw new ApiError(404, "Song not found.");
-    const lyric = get<{ provider: string; is_synced: number; timing_json: string; updated_at: string }>(
+    const lyric = await get<{ provider: string; is_synced: number; timing_json: string; updated_at: string }>(
       "SELECT provider, is_synced, timing_json, updated_at FROM song_lyrics WHERE song_id = ? ORDER BY id DESC LIMIT 1",
       song.id
     );
@@ -28,7 +28,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
     await requireAdmin();
     const { id } = await ctx.params;
     const songId = Number(id);
-    const song = get<SongRow>(`SELECT ${SONG_COLUMNS} FROM songs s WHERE s.id = ?`, songId);
+    const song = await get<SongRow>(`SELECT ${SONG_COLUMNS} FROM songs s WHERE s.id = ?`, songId);
     if (!song) throw new ApiError(404, "Song not found.");
     const body = await readJson(req);
     const now = new Date().toISOString();
@@ -36,8 +36,8 @@ export async function PATCH(req: Request, ctx: Ctx) {
     // Quick activation toggle
     if (body.action === "toggle_active") {
       const next = song.is_active ? 0 : 1;
-      run("UPDATE songs SET is_active = ? WHERE id = ?", next, songId);
-      logActivity({ type: next ? "song_activated" : "song_deactivated", message: `"${song.title}" ${next ? "activated" : "deactivated"}` });
+      await run("UPDATE songs SET is_active = ? WHERE id = ?", next, songId);
+      await logActivity({ type: next ? "song_activated" : "song_deactivated", message: `"${song.title}" ${next ? "activated" : "deactivated"}` });
       return json({ ok: true, is_active: next, message: `"${song.title}" ${next ? "is now active" : "was deactivated"}.` });
     }
 
@@ -108,20 +108,18 @@ export async function PATCH(req: Request, ctx: Ctx) {
       params.push(str(body.lyrics_source, 120) || null);
     }
 
-    transaction(() => {
-      if (updates.length > 0) {
-        params.push(songId);
-        run(`UPDATE songs SET ${updates.join(", ")} WHERE id = ?`, ...params);
+    if (updates.length > 0) {
+      params.push(songId);
+      await run(`UPDATE songs SET ${updates.join(", ")} WHERE id = ?`, ...params);
+    }
+    if (timingJson !== undefined) {
+      await run("DELETE FROM song_lyrics WHERE song_id = ?", songId);
+      if (timingJson) {
+        const provider = str(body.lyrics_source, 120) || str(body.lyrics_provider, 80) || "Admin uploaded timing";
+        await run("INSERT INTO song_lyrics (song_id, provider, is_synced, timing_json, updated_at) VALUES (?, ?, 1, ?, ?)", songId, provider, timingJson, now);
       }
-      if (timingJson !== undefined) {
-        run("DELETE FROM song_lyrics WHERE song_id = ?", songId);
-        if (timingJson) {
-          const provider = str(body.lyrics_source, 120) || str(body.lyrics_provider, 80) || "Admin uploaded timing";
-          run("INSERT INTO song_lyrics (song_id, provider, is_synced, timing_json, updated_at) VALUES (?, ?, 1, ?, ?)", songId, provider, timingJson, now);
-        }
-      }
-    });
-    logActivity({ type: "song_updated", message: `Song updated: ${title} by ${artist}` });
+    }
+    await logActivity({ type: "song_updated", message: `Song updated: ${title} by ${artist}` });
     return json({ ok: true, message: `"${title}" was updated.` });
   } catch (err) {
     return handleError(err);
@@ -133,20 +131,21 @@ export async function DELETE(_req: Request, ctx: Ctx) {
     await requireAdmin();
     const { id } = await ctx.params;
     const songId = Number(id);
-    const song = get<SongRow>(`SELECT ${SONG_COLUMNS} FROM songs s WHERE s.id = ?`, songId);
+    const song = await get<SongRow>(`SELECT ${SONG_COLUMNS} FROM songs s WHERE s.id = ?`, songId);
     if (!song) throw new ApiError(404, "Song not found.");
-    const refs = get<{ c: number }>(
+    const refsRow = await get<{ c: number }>(
       `SELECT (SELECT COUNT(*) FROM play_history WHERE song_id = ?) + (SELECT COUNT(*) FROM song_queue WHERE song_id = ? AND status IN ('pending','playing')) AS c`,
       songId,
       songId
-    )?.c ?? 0;
+    );
+    const refs = Number(refsRow?.c ?? 0);
     if (refs > 0) {
-      run("UPDATE songs SET is_active = 0 WHERE id = ?", songId);
-      logActivity({ type: "song_deactivated", message: `"${song.title}" deactivated (play history kept)` });
+      await run("UPDATE songs SET is_active = 0 WHERE id = ?", songId);
+      await logActivity({ type: "song_deactivated", message: `"${song.title}" deactivated (play history kept)` });
       return json({ ok: true, deactivated: true, message: `"${song.title}" has play history, so it was deactivated instead of deleted.` });
     }
-    run("DELETE FROM songs WHERE id = ?", songId);
-    logActivity({ type: "song_deleted", message: `Song deleted: ${song.title} by ${song.artist}` });
+    await run("DELETE FROM songs WHERE id = ?", songId);
+    await logActivity({ type: "song_deleted", message: `Song deleted: ${song.title} by ${song.artist}` });
     return json({ ok: true, deactivated: false, message: `"${song.title}" was deleted from the library.` });
   } catch (err) {
     return handleError(err);

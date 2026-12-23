@@ -6,7 +6,7 @@ export async function GET(req: Request) {
   try {
     await requireAdmin();
     const url = new URL(req.url);
-    return json(getRevenue(url.searchParams.get("period"), url.searchParams.get("from"), url.searchParams.get("to")));
+    return json(await getRevenue(url.searchParams.get("period"), url.searchParams.get("from"), url.searchParams.get("to")));
   } catch (err) {
     return handleError(err);
   }

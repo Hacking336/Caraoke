@@ -11,13 +11,13 @@ export async function POST(req: Request) {
     const queueId = num(body.queueId, 0);
     const position = Math.max(0, num(body.position, 0));
     const state = body.state === "playing" ? "playing" : "paused";
-    const entry = get<QueueRow>("SELECT * FROM song_queue WHERE id = ? AND user_id = ? AND status = 'playing'", queueId, user.id);
+    const entry = await get<QueueRow>("SELECT * FROM song_queue WHERE id = ? AND user_id = ? AND status = 'playing'", queueId, user.id);
     if (!entry) throw new ApiError(404, "This song is no longer playing.");
-    const song = getSong(entry.song_id);
+    const song = await getSong(entry.song_id);
     const duration = song?.duration_seconds ?? 0;
     const clamped = Math.min(Math.max(0, position), duration || position);
     const now = new Date().toISOString();
-    run(
+    await run(
       "UPDATE song_queue SET playback_position = ?, playback_state = ?, playback_updated_at = ? WHERE id = ?",
       Math.round(clamped * 10) / 10,
       state,

@@ -2,6 +2,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { all, get } from "@/lib/db";
 import { handleError, json } from "@/lib/http";
 import { getRevenue } from "@/lib/reports";
+import { addDaysStr, manilaToday, manilaToUtc } from "@/lib/time";
 
 export async function GET() {
   try {
@@ -10,52 +11,62 @@ export async function GET() {
       return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401 });
     }
 
-    const todayManila = new Date().toLocaleString("en-PH", { timeZone: "Asia/Manila" }).slice(0, 10);
+    const todayManila = manilaToday();
+    const startUtc = manilaToUtc(todayManila, "00:00").toISOString();
+    const endUtc = manilaToUtc(addDaysStr(todayManila, 1), "00:00").toISOString();
     const now = new Date();
 
     // ---------- Active users ----------
-    const activeUsers = all<{ userId: number; name: string; startedAt: string }>(
-      `SELECT u.id AS userId, u.name, MAX(ph.played_at) AS startedAt
+    const activeUsers = await all<{ userId: number; name: string; startedAt: string }>(
+      `SELECT u.id AS "userId", u.name, MAX(ph.played_at) AS "startedAt"
        FROM play_history ph
        JOIN users u ON u.id = ph.user_id
        GROUP BY u.id, u.name
-       ORDER BY startedAt DESC LIMIT 10`
+       ORDER BY MAX(ph.played_at) DESC LIMIT 10`
     );
 
     // ---------- Songs played today ----------
-    const songsToday = get<{ c: number }>(
-      "SELECT COUNT(*) AS c FROM play_history WHERE DATE(played_at, 'localtime') = ?",
-      todayManila
-    )?.c ?? 0;
+    const songsTodayRow = await get<{ c: number }>(
+      "SELECT COUNT(*) AS c FROM play_history WHERE played_at >= ? AND played_at < ?",
+      startUtc,
+      endUtc
+    );
+    const songsToday = Number(songsTodayRow?.c ?? 0);
 
     // ---------- Registered users ----------
-    const totalUsers = get<{ c: number }>(
+    const totalUsersRow = await get<{ c: number }>(
       "SELECT COUNT(*) AS c FROM users WHERE role = 'customer' AND status = 'active'"
-    )?.c ?? 0;
+    );
+    const totalUsers = Number(totalUsersRow?.c ?? 0);
 
     // ---------- Revenue today ----------
-    const revenueToday = get<{ sum: number }>(
-      "SELECT COALESCE(SUM(amount), 0) AS sum FROM payments WHERE DATE(paid_at, 'localtime') = ? AND status = 'completed'",
-      todayManila
-    )?.sum ?? 0;
+    const revenueTodayRow = await get<{ sum: number | null }>(
+      "SELECT COALESCE(SUM(amount), 0) AS sum FROM payments WHERE paid_at >= ? AND paid_at < ? AND status = 'completed'",
+      startUtc,
+      endUtc
+    );
+    const revenueToday = Number(revenueTodayRow?.sum ?? 0);
 
     // ---------- Pending song requests ----------
-    const pendingRequests = get<{ c: number }>(
+    const pendingRequestsRow = await get<{ c: number }>(
       "SELECT COUNT(*) AS c FROM song_requests WHERE status = 'pending'"
-    )?.c ?? 0;
+    );
+    const pendingRequests = Number(pendingRequestsRow?.c ?? 0);
 
     // ---------- Active users online (have playing song) ----------
-    const activeOnline = get<{ c: number }>(
+    const activeOnlineRow = await get<{ c: number }>(
       "SELECT COUNT(DISTINCT user_id) AS c FROM song_queue WHERE status = 'playing'"
-    )?.c ?? 0;
+    );
+    const activeOnline = Number(activeOnlineRow?.c ?? 0);
 
     // ---------- Queued songs total ----------
-    const queuedSongs = get<{ c: number }>(
+    const queuedSongsRow = await get<{ c: number }>(
       "SELECT COUNT(*) AS c FROM song_queue WHERE status = 'pending'"
-    )?.c ?? 0;
+    );
+    const queuedSongs = Number(queuedSongsRow?.c ?? 0);
 
     // ---------- Popular songs from play history ----------
-    const popularRows = all<{
+    const popularRows = await all<{
       rank: number;
       songId: number;
       plays: number;
@@ -69,22 +80,22 @@ export async function GET() {
       audio_status: string;
     }>(
       `SELECT ROW_NUMBER() OVER (ORDER BY total_plays DESC) AS rank,
-        song_id, total_plays AS plays, last_played AS lastPlayed, title, artist, album, genre, artwork_url, has_artwork, audio_status
+        song_id, total_plays AS plays, last_played AS "lastPlayed", title, artist, album, genre, artwork_url, has_artwork, audio_status
        FROM (
-         SELECT s.id AS song_id, s.title, s.artist, s.album, s.genre, s.artwork_url, (s.artwork_blob IS NOT NULL) AS has_artwork, s.audio_status,
+         SELECT s.id AS song_id, s.title, s.artist, s.album, s.genre, s.artwork_url, (s.artwork_blob IS NOT NULL)::int AS has_artwork, s.audio_status,
            COUNT(ph.id) AS total_plays,
            MAX(ph.played_at) AS last_played
          FROM play_history ph
          JOIN songs s ON s.id = ph.song_id
-         GROUP BY s.id, s.title, s.artist, s.album, s.genre, s.artwork_url, has_artwork, s.audio_status
+         GROUP BY s.id
          ORDER BY total_plays DESC LIMIT 10
-       )`
+       ) sub`
     );
 
     const popular = popularRows.map((p, idx) => ({
       rank: idx + 1,
       songId: p.songId,
-      plays: p.plays,
+      plays: Number(p.plays),
       lastPlayed: p.lastPlayed,
       title: p.title,
       artist: p.artist,
@@ -96,7 +107,7 @@ export async function GET() {
     }));
 
     // ---------- Recent activity ----------
-    const activityRows = all<{
+    const activityRows = await all<{
       id: number;
       type: string;
       message: string;
@@ -119,7 +130,7 @@ export async function GET() {
     }));
 
     // ---------- Now playing - active users with current songs ----------
-    const nowPlayingRows = all<{
+    const nowPlayingRows = await all<{
       userId: number;
       name: string;
       songId: number;
@@ -130,10 +141,10 @@ export async function GET() {
       state: string;
       queueCount: number;
     }>(
-      `SELECT u.id AS userId, u.name, q.song_id AS songId, s.title, s.artist,
-        q.started_at AS startedAt, q.playback_position AS position,
+      `SELECT u.id AS "userId", u.name, q.song_id AS "songId", s.title, s.artist,
+        q.started_at AS "startedAt", q.playback_position AS position,
         q.playback_state AS state,
-        (SELECT COUNT(*) FROM song_queue WHERE user_id = u.id AND status = 'pending') AS queueCount
+        (SELECT COUNT(*) FROM song_queue WHERE user_id = u.id AND status = 'pending') AS "queueCount"
        FROM song_queue q
        JOIN users u ON u.id = q.user_id
        JOIN songs s ON s.id = q.song_id
@@ -161,7 +172,7 @@ export async function GET() {
       queueCount: r.queueCount,
     }));
 
-    const revenue = getRevenue("daily", null, null);
+    const revenue = await getRevenue("daily", null, null);
 
     const stats = {
       activeUsers: activeUsers.length,

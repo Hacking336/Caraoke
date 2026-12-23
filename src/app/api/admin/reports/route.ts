@@ -9,7 +9,7 @@ export async function GET() {
   try {
     await requireAdmin();
     const today = manilaToday();
-    const settings = getSettings();
+    const settings = await getSettings();
     const openH = Number((settings.operating_open || "10:00").slice(0, 2)) + Number((settings.operating_open || "10:00").slice(3)) / 60;
     const closeH = Number((settings.operating_close || "02:00").slice(0, 2)) + Number((settings.operating_close || "02:00").slice(3)) / 60;
     let dailyHours = closeH - openH;
@@ -17,13 +17,13 @@ export async function GET() {
     const days = 30;
     const startUtc = manilaToUtc(addDaysStr(today, -(days - 1)), "00:00").toISOString();
 
-    const popular = getPopularSongs(10);
-    const popular30 = all<{ song_id: number; plays: number }>(
+    const popular = await getPopularSongs(10);
+    const popular30 = await all<{ song_id: number; plays: number }>(
       "SELECT song_id, COUNT(*) AS plays FROM play_history WHERE played_at >= ? GROUP BY song_id ORDER BY plays DESC LIMIT 10",
       startUtc
     );
 
-    const customerActivity = all<{
+    const customerActivity = await all<{
       id: number; name: string; email: string; sessions: number; plays: number; spent: number; last_visit: string | null;
     }>(
       `SELECT u.id, u.name, u.email,
@@ -35,24 +35,33 @@ export async function GET() {
       startUtc, startUtc
     );
 
-    const totalRevenue = get<{ s: number | null }>("SELECT COALESCE(SUM(amount), 0) AS s FROM payments WHERE status = 'completed'")?.s ?? 0;
-    const totalPlays = get<{ c: number }>("SELECT COUNT(*) AS c FROM play_history")?.c ?? 0;
-    const totalUsers = get<{ c: number }>("SELECT COUNT(*) AS c FROM users WHERE role = 'customer'")?.c ?? 0;
+    const totalRevenueRow = await get<{ s: number | null }>("SELECT COALESCE(SUM(amount), 0) AS s FROM payments WHERE status = 'completed'");
+    const totalPlaysRow = await get<{ c: number }>("SELECT COUNT(*) AS c FROM play_history");
+    const totalUsersRow = await get<{ c: number }>("SELECT COUNT(*) AS c FROM users WHERE role = 'customer'");
+    const totalRevenue = Number(totalRevenueRow?.s ?? 0);
+    const totalPlays = Number(totalPlaysRow?.c ?? 0);
+    const totalUsers = Number(totalUsersRow?.c ?? 0);
+
+    const [daily, weekly, monthly, yearly] = await Promise.all([
+      getRevenue("daily"),
+      getRevenue("weekly"),
+      getRevenue("monthly"),
+      getRevenue("yearly"),
+    ]);
+
+    const popular30WithTitles = await Promise.all(
+      popular30.map(async (p) => {
+        const song = await get<{ title: string; artist: string }>("SELECT title, artist FROM songs WHERE id = ?", p.song_id);
+        return { ...p, plays: Number(p.plays), title: song?.title ?? "Unknown", artist: song?.artist ?? "Unknown" };
+      })
+    );
 
     return json({
       generatedAt: new Date().toISOString(),
-      revenue: {
-        daily: getRevenue("daily"),
-        weekly: getRevenue("weekly"),
-        monthly: getRevenue("monthly"),
-        yearly: getRevenue("yearly"),
-      },
+      revenue: { daily, weekly, monthly, yearly },
       utilizationDays: days,
       popular,
-      popular30: popular30.map((p) => {
-        const song = get<{ title: string; artist: string }>("SELECT title, artist FROM songs WHERE id = ?", p.song_id);
-        return { ...p, title: song?.title ?? "Unknown", artist: song?.artist ?? "Unknown" };
-      }),
+      popular30: popular30WithTitles,
       customerActivity,
       totals: { revenue: totalRevenue, users: totalUsers, plays: totalPlays },
     });

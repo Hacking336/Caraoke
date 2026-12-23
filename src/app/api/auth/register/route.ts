@@ -1,4 +1,4 @@
-import { get, run, transaction } from "@/lib/db";
+import { get, insertReturningId, run } from "@/lib/db";
 import { ApiError, handleError, json, readJson, str } from "@/lib/http";
 import { createSession } from "@/lib/auth";
 import { hashPassword } from "@/lib/password";
@@ -17,22 +17,19 @@ export async function POST(req: Request) {
     if (password.length < 8) throw new ApiError(400, "Password must be at least 8 characters.");
     if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) throw new ApiError(400, "Password must contain letters and numbers.");
 
-    const existing = get<{ id: number }>("SELECT id FROM users WHERE email = ?", email);
+    const existing = await get<{ id: number }>("SELECT id FROM users WHERE email = ?", email);
     if (existing) throw new ApiError(409, "An account with this email already exists.");
 
     const now = new Date().toISOString();
-    const userId = transaction(() => {
-      const res = run(
-        "INSERT INTO users (email, password_hash, name, role, status, created_at) VALUES (?, ?, ?, 'customer', 'active', ?)",
-        email,
-        hashPassword(password),
-        name,
-        now
-      );
-      run("INSERT INTO customer_profiles (user_id, phone, tier, joined_at) VALUES (?, ?, 'Regular', ?)", res.lastId, phone || null, now);
-      return res.lastId;
-    });
-    logActivity({ type: "customer_registered", message: `New customer account: ${name}`, userId });
+    const userId = await insertReturningId(
+      "INSERT INTO users (email, password_hash, name, role, status, created_at) VALUES (?, ?, ?, 'customer', 'active', ?)",
+      email,
+      hashPassword(password),
+      name,
+      now
+    );
+    await run("INSERT INTO customer_profiles (user_id, phone, tier, joined_at) VALUES (?, ?, 'Regular', ?)", userId, phone || null, now);
+    await logActivity({ type: "customer_registered", message: `New customer account: ${name}`, userId });
     await createSession(userId);
     return json({ user: { id: userId, name, email, role: "customer" }, redirect: "/dashboard" }, 201);
   } catch (err) {

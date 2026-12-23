@@ -19,7 +19,7 @@ export async function createSession(userId: number): Promise<string> {
   const token = randomToken();
   const now = new Date();
   const expires = new Date(now.getTime() + SESSION_DAYS * 24 * 3600 * 1000);
-  run(
+  await run(
     "INSERT INTO auth_sessions (token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)",
     sha256(token),
     userId,
@@ -41,7 +41,7 @@ export async function destroyCurrentSession(): Promise<void> {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;
   if (token) {
-    run("DELETE FROM auth_sessions WHERE token_hash = ?", sha256(token));
+    await run("DELETE FROM auth_sessions WHERE token_hash = ?", sha256(token));
   }
   store.delete(SESSION_COOKIE);
 }
@@ -51,7 +51,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
     const store = await cookies();
     const token = store.get(SESSION_COOKIE)?.value;
     if (!token) return null;
-    const row = get<SessionUser>(
+    const row = await get<SessionUser>(
       `SELECT u.id, u.email, u.name, u.role, u.status, u.created_at
        FROM auth_sessions a JOIN users u ON u.id = a.user_id
        WHERE a.token_hash = ? AND a.expires_at > ?`,

@@ -8,17 +8,17 @@ import { getSettings } from "@/lib/settings";
 export async function POST(req: Request) {
   try {
     const user = await requireUser();
-    const settings = getSettings();
+    const settings = await getSettings();
     if (settings.allow_customer_skip !== "true") throw new ApiError(403, "Skipping songs is disabled. Please ask staff for help.");
     const body = await readJson(req);
     const queueId = num(body.queueId, 0);
-    const entry = get<QueueRow>("SELECT * FROM song_queue WHERE id = ? AND user_id = ? AND status = 'playing'", queueId, user.id);
+    const entry = await get<QueueRow>("SELECT * FROM song_queue WHERE id = ? AND user_id = ? AND status = 'playing'", queueId, user.id);
     if (!entry) throw new ApiError(404, "This song is no longer playing.");
-    const result = finishCurrent(user.id, "skipped", { actorId: user.id, reason: "skipped by customer" });
+    const result = await finishCurrent(user.id, "skipped", { actorId: user.id, reason: "skipped by customer" });
     return json({
       ok: true,
       message: result ? `Skipped "${result.finishedSong.title}".` : "Queue is empty.",
-      state: buildPlayerState(user.id),
+      state: await buildPlayerState(user.id),
       prefs: {
         allow_customer_skip: settings.allow_customer_skip === "true",
         auto_advance_queue: settings.auto_advance_queue === "true",

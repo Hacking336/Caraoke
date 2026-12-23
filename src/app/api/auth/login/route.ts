@@ -10,7 +10,7 @@ export async function POST(req: Request) {
     const password = typeof body.password === "string" ? body.password : "";
     if (!email || !password) throw new ApiError(400, "Email and password are required.");
 
-    const user = get<{ id: number; name: string; email: string; role: "admin" | "customer"; status: string; created_at: string; password_hash: string }>(
+    const user = await get<{ id: number; name: string; email: string; role: "admin" | "customer"; status: string; created_at: string; password_hash: string }>(
       "SELECT id, name, email, role, status, created_at, password_hash FROM users WHERE email = ?",
       email
     );

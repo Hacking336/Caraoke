@@ -9,7 +9,7 @@ import { logActivity } from "@/lib/activity";
 export async function GET() {
   try {
     const user = await requireUser();
-    return json(buildPlayerState(user.id));
+    return json(await buildPlayerState(user.id));
   } catch (err) {
     return handleError(err);
   }
@@ -21,13 +21,14 @@ export async function POST(req: Request) {
     const body = await readJson(req);
     const songId = num(body.songId, 0);
     if (!songId) throw new ApiError(400, "Please choose a song.");
-    const settings = getSettings();
+    const settings = await getSettings();
     const maxQueue = Number(settings.queue_max_per_session) || 8;
-    const pendingCount = get<{ c: number }>("SELECT COUNT(*) AS c FROM song_queue WHERE user_id = ? AND status = 'pending'", user.id)?.c ?? 0;
+    const pendingRow = await get<{ c: number }>("SELECT COUNT(*) AS c FROM song_queue WHERE user_id = ? AND status = 'pending'", user.id);
+    const pendingCount = Number(pendingRow?.c ?? 0);
     if (pendingCount >= maxQueue) {
       throw new ApiError(409, `Your queue is full (${maxQueue} songs waiting). Please wait for a song to finish.`);
     }
-    const result = enqueueSong({ userId: user.id, songId });
+    const result = await enqueueSong({ userId: user.id, songId });
     const song = result.song;
     let message: string;
     if (result.startedPlaying) {
@@ -44,7 +45,7 @@ export async function POST(req: Request) {
       entryId: result.entryId,
       position: result.position,
       startedPlaying: result.startedPlaying,
-      state: buildPlayerState(user.id),
+      state: await buildPlayerState(user.id),
     });
   } catch (err) {
     return handleError(err);
@@ -56,15 +57,15 @@ export async function DELETE(req: Request) {
     const user = await requireUser();
     const url = new URL(req.url);
     const id = num(url.searchParams.get("id"), 0);
-    const entry = get<QueueRow>("SELECT * FROM song_queue WHERE id = ?", id);
+    const entry = await get<QueueRow>("SELECT * FROM song_queue WHERE id = ?", id);
     if (!entry || entry.user_id !== user.id) throw new ApiError(404, "Queue entry not found.");
     if (entry.requested_by !== user.id) throw new ApiError(403, "You can only remove songs that you requested.");
     if (entry.status !== "pending") throw new ApiError(409, "Only waiting songs can be removed here. Use Skip to end the current song.");
-    const song = get<{ title: string }>("SELECT title FROM songs WHERE id = ?", entry.song_id);
-    run("UPDATE song_queue SET status = 'removed', ended_at = ? WHERE id = ?", new Date().toISOString(), entry.id);
-    normalizePending(user.id);
-    logActivity({ type: "song_removed", message: `"${song?.title ?? "Song"}" removed from queue by customer`, userId: user.id });
-    return json({ ok: true, message: `Removed "${song?.title ?? "song"}" from the queue.`, state: buildPlayerState(user.id) });
+    const song = await get<{ title: string }>("SELECT title FROM songs WHERE id = ?", entry.song_id);
+    await run("UPDATE song_queue SET status = 'removed', ended_at = ? WHERE id = ?", new Date().toISOString(), entry.id);
+    await normalizePending(user.id);
+    await logActivity({ type: "song_removed", message: `"${song?.title ?? "Song"}" removed from queue by customer`, userId: user.id });
+    return json({ ok: true, message: `Removed "${song?.title ?? "song"}" from the queue.`, state: await buildPlayerState(user.id) });
   } catch (err) {
     return handleError(err);
   }

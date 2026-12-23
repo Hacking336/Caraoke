@@ -6,9 +6,9 @@ import { getSettings } from "@/lib/settings";
 export async function GET() {
   try {
     const user = await requireUser();
-    const settings = getSettings();
+    const settings = await getSettings();
     return json({
-      ...buildPlayerState(user.id),
+      ...(await buildPlayerState(user.id)),
       prefs: {
         allow_customer_skip: settings.allow_customer_skip === "true",
         auto_advance_queue: settings.auto_advance_queue === "true",

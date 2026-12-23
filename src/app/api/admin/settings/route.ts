@@ -14,10 +14,10 @@ const SECRET_FIELDS = ["audio_provider_api_key", "lyrics_provider_api_key"];
 export async function GET() {
   try {
     await requireAdmin();
-    const settings = getSettings();
+    const settings = await getSettings();
     const safe: SettingsMap = { ...settings };
     for (const key of SECRET_FIELDS) safe[key] = "";
-    return json({ settings: safe, integrations: getIntegrationConfig() });
+    return json({ settings: safe, integrations: await getIntegrationConfig() });
   } catch (err) {
     return handleError(err);
   }
@@ -55,23 +55,23 @@ export async function PUT(req: Request) {
     }
     if (updates.business_name !== undefined && updates.business_name.length < 2) throw new ApiError(400, "Business name is required.");
 
-    saveSettings(updates);
+    await saveSettings(updates);
     // Provider status reflects configuration only. No external provider is polled or claimed active.
-    const current = getSettings();
+    const current = await getSettings();
     const audioConfigured = Boolean(current.audio_provider_api_url && current.audio_provider_api_key);
     const lyricsConfigured = Boolean(current.lyrics_provider_api_url && current.lyrics_provider_api_key);
-    saveSettings({
+    await saveSettings({
       audio_provider_status: audioConfigured ? "configured" : "not_configured",
       lyrics_provider_status: lyricsConfigured ? "configured" : "not_configured",
     });
-    logActivity({ type: "settings_updated", message: "Business settings updated" });
-    const safe = getSettings();
+    await logActivity({ type: "settings_updated", message: "Business settings updated" });
+    const safe = await getSettings();
     for (const key of SECRET_FIELDS) safe[key] = "";
     return json({
       ok: true,
       message: "Settings saved.",
       settings: safe,
-      integrations: getIntegrationConfig(),
+      integrations: await getIntegrationConfig(),
     });
   } catch (err) {
     return handleError(err);

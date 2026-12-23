@@ -558,7 +558,7 @@ export function KaraokePlayer({
     );
   }
 
-  if (data.state !== "active" || !data.current) {
+  if (!data.current) {
     return (
       <div className={`panel p-6 ${className}`}>
         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-violet-400/20 px-5 py-9 text-center">
