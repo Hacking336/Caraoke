@@ -40,7 +40,7 @@ export function ForgotForm() {
         {result.resetUrl ? (
           <div className="panel-soft space-y-3 p-4">
             <p className="text-xs leading-relaxed text-[#b6b0dc]">
-              Email delivery is not configured in this demo build, so the reset link is shown here. Open it to choose a new password. The link expires in 1 hour.
+              Email delivery is not set up yet, so the reset link is shown here. Open it to choose a new password. The link expires in 1 hour.
             </p>
             <Link href={result.resetUrl} className="btn btn-primary w-full">
               <Icon name="lock" size={15} /> Open password reset link
