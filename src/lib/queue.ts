@@ -1,4 +1,4 @@
-import { all, get, run } from "./db";
+import { all, get, insertReturningId, run, SONG_COLUMNS } from "./db";
 import { ApiError } from "./http";
 import { logActivity } from "./activity";
 
@@ -55,17 +55,17 @@ export type QueueStats = {
 };
 
 /** Get the active queue entry for a user - the currently playing song. */
-export function getPlayingEntry(userId: number): QueueRow | null {
+export async function getPlayingEntry(userId: number): Promise<QueueRow | null> {
   return (
-    get<QueueRow>(
+    (await get<QueueRow>(
       "SELECT * FROM song_queue WHERE user_id = ? AND status = 'playing' ORDER BY id DESC LIMIT 1",
       userId
-    ) ?? null
+    )) ?? null
   );
 }
 
 /** Get all pending entries for a user's queue. */
-export function getPendingEntries(userId: number): (QueueRow & { requested_by_name: string })[] {
+export async function getPendingEntries(userId: number): Promise<(QueueRow & { requested_by_name: string })[]> {
   return all<QueueRow & { requested_by_name: string }>(
     `SELECT q.*, u.name AS requested_by_name
      FROM song_queue q JOIN users u ON u.id = q.requested_by
@@ -76,35 +76,37 @@ export function getPendingEntries(userId: number): (QueueRow & { requested_by_na
 }
 
 /** Get the full pending queue for a user. */
-export function getPendingQueue(userId: number): (QueueRow & { requested_by_name: string; song: SongRow })[] {
-  const rows = getPendingEntries(userId);
-  return rows.map((row) => {
-    const song = getSong(row.song_id);
-    return { ...row, requested_by_name: row.requested_by_name, song: song as SongRow };
-  });
+export async function getPendingQueue(userId: number): Promise<(QueueRow & { requested_by_name: string; song: SongRow })[]> {
+  const rows = await getPendingEntries(userId);
+  const out: (QueueRow & { requested_by_name: string; song: SongRow })[] = [];
+  for (const row of rows) {
+    const song = await getSong(row.song_id);
+    if (song) out.push({ ...row, requested_by_name: row.requested_by_name, song });
+  }
+  return out;
 }
 
 /** Normalize positions in a user's pending queue. */
-export function normalizePending(userId: number): void {
-  const pending = all<{ id: number }>(
+export async function normalizePending(userId: number): Promise<void> {
+  const pending = await all<{ id: number }>(
     "SELECT id FROM song_queue WHERE user_id = ? AND status = 'pending' ORDER BY position ASC, id ASC",
     userId
   );
-  pending.forEach((row, idx) => {
-    run("UPDATE song_queue SET position = ? WHERE id = ?", idx + 1, row.id);
-  });
+  for (let i = 0; i < pending.length; i++) {
+    await run("UPDATE song_queue SET position = ? WHERE id = ?", i + 1, pending[i].id);
+  }
 }
 
 /** Queue a song for a user. Returns { entryId, position, startedPlaying, song } */
-export function enqueueSong(input: {
+export async function enqueueSong(input: {
   userId: number;
   songId: number;
   isDemo?: boolean;
-}): { entryId: number; position: number; startedPlaying: boolean; song: SongRow } {
-  const song = getSong(input.songId);
+}): Promise<{ entryId: number; position: number; startedPlaying: boolean; song: SongRow }> {
+  const song = await getSong(input.songId);
   if (!song || !song.is_active) throw new ApiError(404, "This song is not available in the library.");
 
-  const duplicate = get<{ id: number }>(
+  const duplicate = await get<{ id: number }>(
     "SELECT id FROM song_queue WHERE user_id = ? AND song_id = ? AND status IN ('pending','playing') LIMIT 1",
     input.userId,
     input.songId
@@ -114,9 +116,9 @@ export function enqueueSong(input: {
   const now = new Date().toISOString();
 
   // If no song is currently playing for this user, start this one
-  const current = getPlayingEntry(input.userId);
+  const current = await getPlayingEntry(input.userId);
   if (!current) {
-    const res = run(
+    const entryId = await insertReturningId(
       `INSERT INTO song_queue (user_id, song_id, requested_by, position, status, created_at, started_at, playback_position, playback_state, playback_updated_at)
        VALUES (?, ?, ?, 0, 'playing', ?, ?, 0, 'stopped', ?)`,
       input.userId,
@@ -126,22 +128,22 @@ export function enqueueSong(input: {
       now,
       now
     );
-    logActivity({
+    await logActivity({
       type: "song_added",
       message: `${song.title} by ${song.artist} started playing first`,
       userId: input.userId,
       isDemo: input.isDemo,
     });
-    return { entryId: res.lastId, position: 0, startedPlaying: true, song };
+    return { entryId, position: 0, startedPlaying: true, song };
   }
 
   // Otherwise, add to pending queue
-  const maxRow = get<{ m: number | null }>(
+  const maxRow = await get<{ m: number | null }>(
     "SELECT MAX(position) AS m FROM song_queue WHERE user_id = ? AND status = 'pending'",
     input.userId
   );
-  const position = (maxRow?.m ?? 0) + 1;
-  const res = run(
+  const position = Number(maxRow?.m ?? 0) + 1;
+  const entryId = await insertReturningId(
     `INSERT INTO song_queue (user_id, song_id, requested_by, position, status, created_at, playback_state)
      VALUES (?, ?, ?, ?, 'pending', ?, 'stopped')`,
     input.userId,
@@ -150,47 +152,47 @@ export function enqueueSong(input: {
     position,
     now
   );
-  logActivity({
+  await logActivity({
     type: "song_added",
     message: `${song.title} by ${song.artist} added to queue`,
     userId: input.userId,
     isDemo: input.isDemo,
   });
-  return { entryId: res.lastId, position, startedPlaying: false, song };
+  return { entryId, position, startedPlaying: false, song };
 }
 
 /** Ends the current playing entry and moves the next pending song to "playing". */
-export function promoteNext(userId: number): QueueRow | null {
-  const next = get<QueueRow>(
+export async function promoteNext(userId: number): Promise<QueueRow | null> {
+  const next = await get<QueueRow>(
     "SELECT * FROM song_queue WHERE user_id = ? AND status = 'pending' ORDER BY position ASC, id ASC LIMIT 1",
     userId
   );
   if (!next) return null;
   const now = new Date().toISOString();
-  run(
+  await run(
     `UPDATE song_queue SET status = 'playing', position = 0, started_at = ?, playback_position = 0, playback_state = 'stopped', playback_updated_at = ? WHERE id = ?`,
     now,
     now,
     next.id
   );
-  normalizePending(userId);
-  return get<QueueRow>("SELECT * FROM song_queue WHERE id = ?", next.id) ?? null;
+  await normalizePending(userId);
+  return (await get<QueueRow>("SELECT * FROM song_queue WHERE id = ?", next.id)) ?? null;
 }
 
 /** Ends the current playing entry (completed or skipped) and advances queue. */
-export function finishCurrent(
+export async function finishCurrent(
   userId: number,
   outcome: "completed" | "skipped",
   opts: { playedSeconds?: number; actorId?: number | null; reason?: string } = {}
-): { finishedQueueId: number; finishedSong: SongRow; next: QueueRow | null } | null {
-  const current = getPlayingEntry(userId);
+): Promise<{ finishedQueueId: number; finishedSong: SongRow; next: QueueRow | null } | null> {
+  const current = await getPlayingEntry(userId);
   if (!current) return null;
-  const song = getSong(current.song_id);
+  const song = await getSong(current.song_id);
   if (!song) return null;
   const now = new Date().toISOString();
   const playedSeconds = Math.max(0, Math.round(opts.playedSeconds ?? 0));
 
-  run(
+  await run(
     "UPDATE song_queue SET status = ?, ended_at = ?, playback_state = 'stopped', playback_position = ?, playback_updated_at = ? WHERE id = ?",
     outcome === "completed" ? "completed" : "skipped",
     now,
@@ -200,7 +202,7 @@ export function finishCurrent(
   );
 
   if (outcome === "completed") {
-    run(
+    await run(
       "INSERT INTO play_history (user_id, song_id, played_at, duration_played, is_demo) VALUES (?, ?, ?, ?, ?)",
       current.user_id,
       song.id,
@@ -208,13 +210,13 @@ export function finishCurrent(
       playedSeconds,
       song.is_demo
     );
-    logActivity({
+    await logActivity({
       type: "song_played",
       message: `${song.title} by ${song.artist} finished playing`,
       userId: current.user_id,
     });
   } else {
-    logActivity({
+    await logActivity({
       type: "song_skipped",
       message: `${song.title} was skipped${opts.reason ? ` (${opts.reason})` : ""}`,
       userId: opts.actorId ?? current.user_id,
@@ -223,19 +225,19 @@ export function finishCurrent(
 
   let next: QueueRow | null = null;
   if (userId) {
-    next = promoteNext(userId);
+    next = await promoteNext(userId);
   }
   return { finishedQueueId: current.id, finishedSong: song, next };
 }
 
 /** Get a song by ID. */
-export function getSong(songId: number): SongRow | undefined {
-  return get<SongRow>(`SELECT s.id, s.title, s.artist, s.album, s.genre, s.language, s.duration_seconds, s.artwork_url, (s.artwork_blob IS NOT NULL) AS has_artwork, s.audio_url, s.guide_audio_url, s.audio_status, s.audio_source, s.lyrics_source, s.is_demo, s.is_active, s.created_at FROM songs s WHERE s.id = ?`, songId);
+export async function getSong(songId: number): Promise<SongRow | undefined> {
+  return get<SongRow>(`SELECT ${SONG_COLUMNS} FROM songs s WHERE s.id = ?`, songId);
 }
 
 /** Get lyrics for a song. */
-export function getLyrics(songId: number): { provider: string; is_synced: number; timing: LyricsTiming } | null {
-  const row = get<{ provider: string; is_synced: number; timing_json: string }>(
+export async function getLyrics(songId: number): Promise<{ provider: string; is_synced: number; timing: LyricsTiming } | null> {
+  const row = await get<{ provider: string; is_synced: number; timing_json: string }>(
     "SELECT provider, is_synced, timing_json FROM song_lyrics WHERE song_id = ? ORDER BY id DESC LIMIT 1",
     songId
   );
@@ -262,14 +264,14 @@ export function effectivePlayback(
 }
 
 /** Get queue stats for a user. */
-export function getQueueStats(userId: number): QueueStats {
-  const rows = all<{ status: string; c: number }>(
+export async function getQueueStats(userId: number): Promise<QueueStats> {
+  const rows = await all<{ status: string; c: number }>(
     "SELECT status, COUNT(*) AS c FROM song_queue WHERE user_id = ? GROUP BY status",
     userId
   );
   const stats = { pending: 0, playing: 0, completed: 0, skipped: 0, removed: 0 };
   rows.forEach((r) => {
-    if (r.status in stats) stats[r.status as keyof typeof stats] = r.c;
+    if (r.status in stats) stats[r.status as keyof typeof stats] = Number(r.c);
   });
   return stats;
 }

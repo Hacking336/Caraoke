@@ -52,7 +52,7 @@ export type PlayerQueueItem = {
 
 export type PlayerData = {
   serverNow: string;
-  state: "active" | "reserved" | "none";
+  state: "stopped" | "playing" | "paused";
   current: PlayerCurrent | null;
   queue: PlayerQueueItem[];
   prefs?: { allow_customer_skip: boolean; auto_advance_queue: boolean; queue_max_per_session: number };

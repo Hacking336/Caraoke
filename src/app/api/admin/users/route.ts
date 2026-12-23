@@ -10,9 +10,9 @@ export async function GET(req: Request) {
     const role = url.searchParams.get("role") || "all";
     const status = url.searchParams.get("status") || "all";
     const where: string[] = ["1 = 1"];
-    const params: unknown[] = [];
+    const params: unknown[] = [new Date().toISOString()];
     if (q) {
-      where.push("(u.name LIKE ? OR u.email LIKE ?)");
+      where.push("(u.name ILIKE ? OR u.email ILIKE ?)");
       const like = `%${q}%`;
       params.push(like, like);
     }
@@ -24,9 +24,9 @@ export async function GET(req: Request) {
       where.push("u.status = ?");
       params.push(status);
     }
-    const users = all<{ id: number; name: string; email: string; role: string; status: string; created_at: string; sessions: number }>(
+    const users = await all<{ id: number; name: string; email: string; role: string; status: string; created_at: string; sessions: number }>(
       `SELECT u.id, u.name, u.email, u.role, u.status, u.created_at,
-              (SELECT COUNT(*) FROM auth_sessions a WHERE a.user_id = u.id AND a.expires_at > datetime('now')) AS sessions
+              (SELECT COUNT(*) FROM auth_sessions a WHERE a.user_id = u.id AND a.expires_at > ?) AS sessions
        FROM users u WHERE ${where.join(" AND ")} ORDER BY CASE u.role WHEN 'admin' THEN 0 ELSE 1 END, u.name ASC`,
       ...params
     );

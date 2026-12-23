@@ -11,7 +11,7 @@ export async function GET(req: Request) {
     const where: string[] = ["u.role = 'customer'"];
     const params: unknown[] = [];
     if (q) {
-      where.push("(u.name LIKE ? OR u.email LIKE ? OR cp.phone LIKE ?)");
+      where.push("(u.name ILIKE ? OR u.email ILIKE ? OR cp.phone ILIKE ?)");
       const like = `%${q}%`;
       params.push(like, like, like);
     }
@@ -19,7 +19,7 @@ export async function GET(req: Request) {
       where.push("u.status = ?");
       params.push(status);
     }
-    const customers = all<{
+    const customers = await all<{
       id: number; name: string; email: string; status: string; created_at: string; phone: string | null; tier: string | null;
       plays: number; spent: number; last_visit: string | null; favorites: number;
     }>(

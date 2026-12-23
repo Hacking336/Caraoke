@@ -24,7 +24,7 @@ function mondayOf(dateStr: string): string {
   return dt.toISOString().slice(0, 10);
 }
 
-export function getRevenue(periodInput?: string | null, fromInput?: string | null, toInput?: string | null) {
+export async function getRevenue(periodInput?: string | null, fromInput?: string | null, toInput?: string | null) {
   const today = manilaToday();
   const period: RevenuePeriod = ["daily", "weekly", "monthly", "yearly"].includes(periodInput ?? "")
     ? (periodInput as RevenuePeriod)
@@ -60,7 +60,7 @@ export function getRevenue(periodInput?: string | null, fromInput?: string | nul
   const startUtc = manilaToUtc(from, "00:00").toISOString();
   const endUtc = manilaToUtc(addDaysStr(to, 1), "00:00").toISOString();
 
-  const rows = all<{ amount: number; paid_at: string }>(
+  const rows = await all<{ amount: number; paid_at: string }>(
     "SELECT amount, paid_at FROM payments WHERE status = 'completed' AND paid_at >= ? AND paid_at < ?",
     startUtc,
     endUtc
@@ -141,32 +141,34 @@ export function getRevenue(periodInput?: string | null, fromInput?: string | nul
   };
 }
 
-export function getPopularSongs(limit = 8) {
-  const rows = all<{ song_id: number; plays: number; last_played: string }>(
+export async function getPopularSongs(limit = 8) {
+  const rows = await all<{ song_id: number; plays: number; last_played: string }>(
     `SELECT song_id, COUNT(*) AS plays, MAX(played_at) AS last_played
      FROM play_history GROUP BY song_id ORDER BY plays DESC, last_played DESC LIMIT ?`,
     limit
   );
-  return rows.map((row, idx) => {
-    const song = getSong(row.song_id);
-    return {
-      rank: idx + 1,
-      songId: row.song_id,
-      plays: row.plays,
-      lastPlayed: row.last_played,
-      title: song?.title ?? "Unknown song",
-      artist: song?.artist ?? "Unknown artist",
-      album: song?.album ?? null,
-      genre: song?.genre ?? "",
-      artwork_url: song?.artwork_url ?? null,
-      has_artwork: song?.has_artwork ?? 0,
-      audio_status: song?.audio_status ?? "unavailable",
-    };
-  });
+  return Promise.all(
+    rows.map(async (row, idx) => {
+      const song = await getSong(row.song_id);
+      return {
+        rank: idx + 1,
+        songId: row.song_id,
+        plays: Number(row.plays),
+        lastPlayed: row.last_played,
+        title: song?.title ?? "Unknown song",
+        artist: song?.artist ?? "Unknown artist",
+        album: song?.album ?? null,
+        genre: song?.genre ?? "",
+        artwork_url: song?.artwork_url ?? null,
+        has_artwork: song?.has_artwork ?? 0,
+        audio_status: song?.audio_status ?? "unavailable",
+      };
+    })
+  );
 }
 
-export function getNowPlaying() {
-  const rows = all<{
+export async function getNowPlaying() {
+  const rows = await all<{
     userId: number;
     name: string;
     songId: number;
@@ -177,10 +179,10 @@ export function getNowPlaying() {
     state: string;
     queueCount: number;
   }>(
-    `SELECT u.id AS userId, u.name, q.song_id AS songId, s.title, s.artist,
-      q.started_at AS startedAt, q.playback_position AS position,
+    `SELECT u.id AS "userId", u.name, q.song_id AS "songId", s.title, s.artist,
+      q.started_at AS "startedAt", q.playback_position AS position,
       q.playback_state AS state,
-      (SELECT COUNT(*) FROM song_queue WHERE user_id = u.id AND status = 'pending') AS queueCount
+      (SELECT COUNT(*) FROM song_queue WHERE user_id = u.id AND status = 'pending') AS "queueCount"
      FROM song_queue q
      JOIN users u ON u.id = q.user_id
      JOIN songs s ON s.id = q.song_id

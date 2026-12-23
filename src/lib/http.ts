@@ -24,13 +24,13 @@ export async function readJson<T = Record<string, unknown>>(req: Request): Promi
 export function handleError(err: unknown): Response {
   if (err instanceof ApiError) return json({ error: err.message }, err.status);
   const message = err instanceof Error ? err.message : "Unexpected error";
-  if (/UNIQUE constraint failed/i.test(message)) {
+  if (/UNIQUE constraint failed|duplicate key value violates unique constraint/i.test(message)) {
     return json({ error: "That record already exists." }, 409);
   }
-  if (/FOREIGN KEY constraint failed/i.test(message)) {
+  if (/FOREIGN KEY constraint failed|violates foreign key constraint/i.test(message)) {
     return json({ error: "This record is still used by other data, so it cannot be removed." }, 409);
   }
-  if (/CHECK constraint failed/i.test(message)) {
+  if (/CHECK constraint failed|violates check constraint/i.test(message)) {
     return json({ error: "The value is not allowed." }, 400);
   }
   console.error("[api] error:", err);

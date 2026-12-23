@@ -1,5 +1,5 @@
 import { requireAdmin } from "@/lib/auth";
-import { run, transaction } from "@/lib/db";
+import { insertReturningId, run } from "@/lib/db";
 import { ApiError, handleError, json, num, readJson, str } from "@/lib/http";
 import { logActivity } from "@/lib/activity";
 import { GENRES, LANGUAGES, listAdminSongs, parseArtwork, validateLyrics } from "@/lib/songs";
@@ -8,7 +8,7 @@ export async function GET(req: Request) {
   try {
     await requireAdmin();
     const url = new URL(req.url);
-    const songs = listAdminSongs({
+    const songs = await listAdminSongs({
       q: url.searchParams.get("q"),
       genre: url.searchParams.get("genre"),
       language: url.searchParams.get("language"),
@@ -52,19 +52,16 @@ export async function POST(req: Request) {
       str(body.audio_source, 200) ||
       (audioStatus === "demo" ? "Original demo recording (Caraoke)" : audioStatus === "licensed" ? "Licensed karaoke audio" : "Awaiting licensed karaoke audio");
 
-    const id = transaction(() => {
-      const res = run(
-        `INSERT INTO songs (title, artist, album, genre, language, duration_seconds, artwork_url, artwork_blob, artwork_mime, audio_url, guide_audio_url, audio_status, audio_source, lyrics_source, is_demo, is_active, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        title, artist, album || null, genre, language, duration, artwork ? null : artworkUrl, artwork ? artwork.blob : null, artwork ? artwork.mime : null,
-        audioUrl, guideUrl, audioStatus, audioSource, lyricsSource || null, audioStatus === "demo" ? 1 : 0, body.is_active === false ? 0 : 1, now
-      );
-      if (timingJson) {
-        run("INSERT INTO song_lyrics (song_id, provider, is_synced, timing_json, updated_at) VALUES (?, ?, 1, ?, ?)", res.lastId, lyricsSource || "Admin uploaded timing", timingJson, now);
-      }
-      return res.lastId;
-    });
-    logActivity({ type: "song_created", message: `Song added to library: ${title} by ${artist}` });
+    const id = await insertReturningId(
+      `INSERT INTO songs (title, artist, album, genre, language, duration_seconds, artwork_url, artwork_blob, artwork_mime, audio_url, guide_audio_url, audio_status, audio_source, lyrics_source, is_demo, is_active, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      title, artist, album || null, genre, language, duration, artwork ? null : artworkUrl, artwork ? artwork.blob : null, artwork ? artwork.mime : null,
+      audioUrl, guideUrl, audioStatus, audioSource, lyricsSource || null, audioStatus === "demo" ? 1 : 0, body.is_active === false ? 0 : 1, now
+    );
+    if (timingJson) {
+      await run("INSERT INTO song_lyrics (song_id, provider, is_synced, timing_json, updated_at) VALUES (?, ?, 1, ?, ?)", id, lyricsSource || "Admin uploaded timing", timingJson, now);
+    }
+    await logActivity({ type: "song_created", message: `Song added to library: ${title} by ${artist}` });
     return json({ ok: true, id, message: `"${title}" was added to the library.` }, 201);
   } catch (err) {
     return handleError(err);

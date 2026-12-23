@@ -5,7 +5,7 @@ import { getNowPlaying } from "@/lib/reports";
 export async function GET() {
   try {
     await requireAdmin();
-    return json({ serverNow: new Date().toISOString(), nowPlaying: getNowPlaying() });
+    return json({ serverNow: new Date().toISOString(), nowPlaying: await getNowPlaying() });
   } catch (err) {
     return handleError(err);
   }

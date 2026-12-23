@@ -20,7 +20,7 @@ export async function GET(req: Request) {
     const where: string[] = ["s.is_active = 1"];
     const params: unknown[] = [user.id];
     if (q) {
-      where.push("(s.title LIKE ? OR s.artist LIKE ? OR s.album LIKE ?)");
+      where.push("(s.title ILIKE ? OR s.artist ILIKE ? OR s.album ILIKE ?)");
       const like = `%${q}%`;
       params.push(like, like, like);
     }
@@ -40,22 +40,22 @@ export async function GET(req: Request) {
           : "s.title ASC";
     params.push(limit);
 
-    const songs = all<Record<string, unknown>>(
+    const songs = await all<Record<string, unknown>>(
       `SELECT ${SELECT_COLS} FROM songs s WHERE ${where.join(" AND ")} ORDER BY ${orderBy} LIMIT ?`,
       ...params
     );
 
-    const popular = all<Record<string, unknown>>(
+    const popular = await all<Record<string, unknown>>(
       `SELECT ${SELECT_COLS} FROM songs s WHERE s.is_active = 1 ORDER BY play_count DESC, s.title ASC LIMIT 6`,
       user.id
     );
-    const recent = all<Record<string, unknown>>(
+    const recent = await all<Record<string, unknown>>(
       `SELECT ${SELECT_COLS} FROM songs s WHERE s.is_active = 1 ORDER BY s.created_at DESC, s.id DESC LIMIT 6`,
       user.id
     );
 
     // Recommended: based on the genres this customer sings most.
-    const topGenreRow = get<{ genre: string }>(
+    const topGenreRow = await get<{ genre: string }>(
       `SELECT s.genre AS genre, COUNT(*) AS c
        FROM (SELECT song_id FROM favorites WHERE user_id = ? UNION ALL SELECT song_id FROM play_history WHERE user_id = ?) x
        JOIN songs s ON s.id = x.song_id GROUP BY s.genre ORDER BY c DESC, MAX(s.created_at) DESC LIMIT 1`,
@@ -64,21 +64,21 @@ export async function GET(req: Request) {
     );
     let recommended: Record<string, unknown>[] = [];
     if (topGenreRow) {
-      recommended = all<Record<string, unknown>>(
+      recommended = await all<Record<string, unknown>>(
         `SELECT ${SELECT_COLS} FROM songs s WHERE s.is_active = 1 AND s.genre = ? ORDER BY play_count DESC LIMIT 6`,
         user.id,
         topGenreRow.genre
       );
     }
     if (recommended.length < 3) {
-      recommended = all<Record<string, unknown>>(
+      recommended = await all<Record<string, unknown>>(
         `SELECT ${SELECT_COLS} FROM songs s WHERE s.is_active = 1 AND s.audio_status != 'unavailable' ORDER BY play_count DESC LIMIT 6`,
         user.id
       );
     }
 
-    const genres = all<{ genre: string }>("SELECT DISTINCT genre FROM songs WHERE is_active = 1 ORDER BY genre ASC").map((r) => r.genre);
-    const languages = all<{ language: string }>("SELECT DISTINCT language FROM songs WHERE is_active = 1 ORDER BY language ASC").map((r) => r.language);
+    const genres = (await all<{ genre: string }>("SELECT DISTINCT genre FROM songs WHERE is_active = 1 ORDER BY genre ASC")).map((r) => r.genre);
+    const languages = (await all<{ language: string }>("SELECT DISTINCT language FROM songs WHERE is_active = 1 ORDER BY language ASC")).map((r) => r.language);
 
     return json({
       songs,

@@ -65,11 +65,11 @@ export type SongAdminView = SongRow & {
   queueCount: number;
 };
 
-export function listAdminSongs(filters: { q?: string | null; genre?: string | null; language?: string | null; status?: string | null }): SongAdminView[] {
+export async function listAdminSongs(filters: { q?: string | null; genre?: string | null; language?: string | null; status?: string | null }): Promise<SongAdminView[]> {
   const where: string[] = [];
   const params: unknown[] = [];
   if (filters.q) {
-    where.push("(s.title LIKE ? OR s.artist LIKE ? OR s.album LIKE ?)");
+    where.push("(s.title ILIKE ? OR s.artist ILIKE ? OR s.album ILIKE ?)");
     const like = `%${filters.q}%`;
     params.push(like, like, like);
   }
@@ -84,31 +84,38 @@ export function listAdminSongs(filters: { q?: string | null; genre?: string | nu
   if (!filters.status || filters.status === "active") where.push("s.is_active = 1");
   else if (filters.status === "inactive") where.push("s.is_active = 0");
 
-  const rows = all<SongRow>(
+  const rows = await all<SongRow>(
     `SELECT ${SONG_COLUMNS} FROM songs s ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY s.created_at DESC, s.id DESC`,
     ...params
   );
-  return rows.map((song) => {
-    const lyric = get<{ provider: string; timing_json: string; updated_at: string }>(
-      "SELECT provider, timing_json, updated_at FROM song_lyrics WHERE song_id = ? ORDER BY id DESC LIMIT 1",
-      song.id
-    );
-    let lyricLines = 0;
-    if (lyric) {
-      try {
-        lyricLines = JSON.parse(lyric.timing_json).lines?.length ?? 0;
-      } catch {
-        lyricLines = 0;
+  return Promise.all(
+    rows.map(async (song) => {
+      const lyric = await get<{ provider: string; timing_json: string; updated_at: string }>(
+        "SELECT provider, timing_json, updated_at FROM song_lyrics WHERE song_id = ? ORDER BY id DESC LIMIT 1",
+        song.id
+      );
+      let lyricLines = 0;
+      if (lyric) {
+        try {
+          lyricLines = JSON.parse(lyric.timing_json).lines?.length ?? 0;
+        } catch {
+          lyricLines = 0;
+        }
       }
-    }
-    return {
-      ...song,
-      lyricLines,
-      lyricProvider: lyric?.provider ?? null,
-      lyricUpdatedAt: lyric?.updated_at ?? null,
-      playCount: get<{ c: number }>("SELECT COUNT(*) AS c FROM play_history WHERE song_id = ?", song.id)?.c ?? 0,
-      favoriteCount: get<{ c: number }>("SELECT COUNT(*) AS c FROM favorites WHERE song_id = ?", song.id)?.c ?? 0,
-      queueCount: get<{ c: number }>("SELECT COUNT(*) AS c FROM song_queue WHERE song_id = ? AND status IN ('pending','playing')", song.id)?.c ?? 0,
-    };
-  });
+      const [playCount, favoriteCount, queueCount] = await Promise.all([
+        get<{ c: number }>("SELECT COUNT(*) AS c FROM play_history WHERE song_id = ?", song.id),
+        get<{ c: number }>("SELECT COUNT(*) AS c FROM favorites WHERE song_id = ?", song.id),
+        get<{ c: number }>("SELECT COUNT(*) AS c FROM song_queue WHERE song_id = ? AND status IN ('pending','playing')", song.id),
+      ]);
+      return {
+        ...song,
+        lyricLines,
+        lyricProvider: lyric?.provider ?? null,
+        lyricUpdatedAt: lyric?.updated_at ?? null,
+        playCount: Number(playCount?.c ?? 0),
+        favoriteCount: Number(favoriteCount?.c ?? 0),
+        queueCount: Number(queueCount?.c ?? 0),
+      };
+    })
+  );
 }
